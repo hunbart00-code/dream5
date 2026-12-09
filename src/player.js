@@ -33,15 +33,31 @@ export const CAPES = [
 export const PHYS = { G: 28, JUMP: 10.5, SPEED: 6.5, R: 0.38, H: 1.55 };
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
-const ICO = new THREE.IcosahedronGeometry(1, 1);
-const CYL = new THREE.CylinderGeometry(1, 1, 1, 10);
-const CONE = new THREE.ConeGeometry(1, 1, 10);
+const ICO = new THREE.IcosahedronGeometry(1, 3);
+const CYL = new THREE.CylinderGeometry(1, 1, 1, 28);
+const CONE = new THREE.ConeGeometry(1, 1, 24);
 const OCT = new THREE.OctahedronGeometry(1, 0);
-const TORUS = new THREE.TorusGeometry(1, 0.12, 6, 20);
-const DOME = new THREE.SphereGeometry(1, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2);
-const CROWN = new THREE.CylinderGeometry(0.31, 0.29, 0.2, 10, 1, true);
+const TORUS = new THREE.TorusGeometry(1, 0.12, 10, 32);
+const DOME = new THREE.SphereGeometry(1, 32, 14, 0, Math.PI * 2, 0, Math.PI / 2);
+const CROWN = new THREE.CylinderGeometry(0.31, 0.29, 0.2, 28, 1, true);
+// 주인공용 매끈한 도형
+const BALL = new THREE.SphereGeometry(1, 40, 28);
+const PILL = new THREE.CapsuleGeometry(1, 1, 10, 24);
+const HAIRCAP = new THREE.SphereGeometry(1, 40, 24, 0, Math.PI * 2, 0, Math.PI * 0.6);
+const TUFT = new THREE.ConeGeometry(1, 1, 18, 1);
+const SMILE = new THREE.TorusGeometry(0.045, 0.011, 8, 20, Math.PI);
+const STAR = (() => {
+  const sh = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const a = Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 0.42 : 1;
+    if (i === 0) sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); else sh.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  sh.closePath();
+  return new THREE.ExtrudeGeometry(sh, { depth: 0.25, bevelEnabled: false });
+})();
 
-const lam = (color, o = {}) => new THREE.MeshLambertMaterial({ color, flatShading: true, ...o });
+// 매끈한 질감 (렌더링한 3D 느낌)
+const lam = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.62, metalness: 0, ...o });
 function part(geo, material, x, y, z, sx, sy = sx, sz = sx, parent) {
   const m = new THREE.Mesh(geo, material);
   m.position.set(x, y, z);
@@ -87,49 +103,78 @@ export class Player {
   }
 
   _build() {
-    const skin = lam(0xffd9b8), hair = lam(0x5b3a24), shirt = lam(0x6ecbff), pants = lam(0x3c5aa6);
-    const shoe = lam(0xff6b6b), white = lam(0xffffff), dark = lam(0x2a2233), cheek = lam(0xff9cae);
+    const skin = lam(0xffdcc2, { roughness: 0.55 }), hair = lam(0x5e3b22, { roughness: 0.5 });
+    const shirt = lam(0x8fcdf5, { roughness: 0.8 }), collar = lam(0x5fa8dc, { roughness: 0.8 });
+    const jeans = lam(0x34518f, { roughness: 0.85 }), cuff = lam(0x4f6fb0, { roughness: 0.85 });
+    const shoe = lam(0xe8433f, { roughness: 0.5 }), white = lam(0xffffff, { roughness: 0.45 });
+    const eye = lam(0x3a2215, { roughness: 0.25 }), iris = lam(0x7b4a2a, { roughness: 0.3 });
+    const shine = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const cheek = lam(0xff8fa3, { transparent: true, opacity: 0.55, depthWrite: false });
+    const mouthM = lam(0x8a3b3b, { roughness: 0.5 });
+    const starM = lam(0xffd23f, { roughness: 0.5, emissive: 0x553300, emissiveIntensity: 0.25 });
     this.model = pivot(0, 0, 0, this.root);
     this.pose = pivot(0, 0, 0, this.model);
-    // 다리
-    this.legL = pivot(0.14, 0.46, 0, this.pose);
-    this.legR = pivot(-0.14, 0.46, 0, this.pose);
+    // 다리 (청바지 · 접은 밑단 · 빨간 운동화)
+    this.legL = pivot(0.11, 0.46, 0, this.pose);
+    this.legR = pivot(-0.11, 0.46, 0, this.pose);
     for (const leg of [this.legL, this.legR]) {
-      part(BOX, pants, 0, -0.2, 0, 0.22, 0.4, 0.24, leg);
-      part(BOX, shoe, 0, -0.41, 0.04, 0.24, 0.1, 0.32, leg);
+      part(PILL, jeans, 0, -0.15, 0, 0.088, 0.13, 0.092, leg);
+      part(CYL, cuff, 0, -0.31, 0, 0.098, 0.045, 0.1, leg);
+      part(BALL, shoe, 0, -0.385, 0.045, 0.105, 0.075, 0.165, leg);
+      part(BALL, white, 0, -0.43, 0.045, 0.115, 0.03, 0.175, leg);
+      part(BALL, white, 0, -0.36, 0.13, 0.05, 0.022, 0.04, leg);
     }
-    // 몸통
+    // 몸통 (하늘색 티셔츠 · 노란 별)
     this.body = pivot(0, 0.46, 0, this.pose);
-    part(BOX, shirt, 0, 0.25, 0, 0.56, 0.5, 0.36, this.body);
-    part(BOX, white, 0, 0.44, 0.185, 0.22, 0.1, 0.02, this.body);
-    part(BOX, lam(0xffd84a), 0, 0.2, 0.185, 0.12, 0.12, 0.02, this.body);
-    // 팔
-    this.armL = pivot(0.37, 0.46, 0, this.body);
-    this.armR = pivot(-0.37, 0.46, 0, this.body);
-    for (const arm of [this.armL, this.armR]) {
-      part(BOX, shirt, 0, -0.12, 0, 0.17, 0.26, 0.19, arm);
-      part(BOX, skin, 0, -0.33, 0, 0.15, 0.17, 0.17, arm);
+    part(BALL, jeans, 0, 0.0, 0, 0.2, 0.11, 0.15, this.body);
+    part(PILL, shirt, 0, 0.22, 0, 0.2, 0.17, 0.155, this.body);
+    part(TORUS, collar, 0, 0.44, 0.005, 0.105, 0.105, 0.2, this.body).rotation.x = Math.PI / 2;
+    part(CYL, skin, 0, 0.47, 0, 0.065, 0.08, 0.065, this.body);
+    const star = part(STAR, starM, 0.0, 0.25, 0.148, 0.06, 0.06, 0.06, this.body);
+    star.rotation.x = -0.12;
+    // 팔 (반팔 · 손)
+    this.armL = pivot(0.22, 0.4, 0, this.body);
+    this.armR = pivot(-0.22, 0.4, 0, this.body);
+    for (const [arm, s] of [[this.armL, 1], [this.armR, -1]]) {
+      part(BALL, shirt, s * 0.02, -0.04, 0, 0.088, 0.1, 0.09, arm);
+      part(PILL, skin, s * 0.03, -0.17, 0, 0.055, 0.1, 0.057, arm);
+      part(BALL, skin, s * 0.035, -0.29, 0.005, 0.066, 0.07, 0.062, arm);
     }
-    // 머리
+    // 머리 (큰 둥근 머리 · 갈색 삐죽 머리 · 큰 눈)
     this.head = pivot(0, 0.5, 0, this.body);
-    part(BOX, skin, 0, 0.3, 0, 0.64, 0.58, 0.58, this.head);
-    part(BOX, hair, 0, 0.62, -0.02, 0.68, 0.14, 0.64, this.head);
-    part(BOX, hair, 0, 0.42, -0.3, 0.68, 0.42, 0.08, this.head);
-    part(BOX, hair, 0.14, 0.52, 0.29, 0.38, 0.1, 0.06, this.head);
-    part(BOX, hair, -0.26, 0.5, 0.29, 0.14, 0.14, 0.06, this.head);
+    part(BALL, skin, 0, 0.3, 0, 0.35, 0.335, 0.32, this.head);
     for (const s of [-1, 1]) {
-      part(BOX, hair, s * 0.33, 0.42, 0, 0.06, 0.3, 0.5, this.head);
-      part(BOX, dark, s * 0.14, 0.3, 0.295, 0.09, 0.13, 0.02, this.head);
-      part(BOX, white, s * 0.14 + 0.02, 0.34, 0.306, 0.03, 0.04, 0.01, this.head);
-      part(BOX, cheek, s * 0.23, 0.2, 0.293, 0.1, 0.05, 0.01, this.head);
+      part(BALL, skin, s * 0.338, 0.27, -0.01, 0.045, 0.07, 0.055, this.head);
+      // 눈: 짙은 갈색 · 밝은 홍채 · 반짝이
+      part(BALL, eye, s * 0.122, 0.285, 0.272, 0.058, 0.078, 0.04, this.head);
+      part(BALL, iris, s * 0.122, 0.265, 0.293, 0.04, 0.05, 0.03, this.head);
+      part(BALL, shine, s * 0.122 + 0.022, 0.318, 0.31, 0.02, 0.024, 0.01, this.head);
+      part(BALL, shine, s * 0.122 - 0.02, 0.252, 0.312, 0.009, 0.009, 0.006, this.head);
+      // 눈썹 · 볼
+      const br = part(PILL, hair, s * 0.125, 0.395, 0.28, 0.012, 0.035, 0.01, this.head);
+      br.rotation.z = s * (Math.PI / 2 + 0.12);
+      part(BALL, cheek, s * 0.205, 0.205, 0.262, 0.058, 0.032, 0.02, this.head);
     }
-    this.mouth = part(BOX, dark, 0, 0.15, 0.295, 0.1, 0.03, 0.01, this.head);
-    this.hatSlot = pivot(0, 0, 0, this.head);
+    this.mouth = new THREE.Mesh(SMILE, mouthM);
+    this.mouth.position.set(0, 0.185, 0.312);
+    this.mouth.rotation.set(-0.15, 0, Math.PI);
+    this.head.add(this.mouth);
+    // 머리카락: 뒤로 기운 덮개 + 앞머리 · 옆머리 · 위로 삐친 머리
+    const cap = part(HAIRCAP, hair, 0, 0.325, -0.02, 0.37, 0.36, 0.355, this.head);
+    cap.rotation.x = -0.62;
+    const tuft = (x, y, z, r, h, rx, rz, parent = this.head) => { const m = part(TUFT, hair, x, y, z, r, h, r, parent); m.rotation.set(rx, 0, rz); return m; };
+    [[-0.2, 0.47, 0.24, 0.075, 0.2, 2.35, 0.35], [-0.09, 0.5, 0.27, 0.08, 0.22, 2.45, 0.1], [0.03, 0.5, 0.28, 0.08, 0.22, 2.5, -0.15], [0.15, 0.49, 0.26, 0.075, 0.2, 2.4, -0.35], [0.25, 0.44, 0.2, 0.06, 0.17, 2.2, -0.6]]
+      .forEach((t) => tuft(...t));
+    for (const s of [-1, 1]) tuft(s * 0.33, 0.33, 0.06, 0.06, 0.2, 3.0, s * -0.25);
+    this.topHair = pivot(0, 0, 0, this.head);
+    [[0, 0.66, -0.02, 0.09, 0.24, -0.2, 0.05], [0.16, 0.62, -0.05, 0.08, 0.22, -0.35, -0.55], [-0.16, 0.62, -0.03, 0.08, 0.22, -0.3, 0.55], [0.08, 0.6, -0.2, 0.08, 0.22, -0.95, -0.3], [-0.1, 0.6, -0.2, 0.08, 0.22, -0.95, 0.35], [0.03, 0.72, 0.08, 0.045, 0.16, 0.5, -0.4]]
+      .forEach((t) => tuft(...t, this.topHair));
+    this.hatSlot = pivot(0, -0.06, 0, this.head);
     // 망토
-    this.capePivot = pivot(0, 0.48, -0.19, this.body);
-    this.capeMat = lam(0xff5b6e);
-    this.capeMesh = part(BOX, this.capeMat, 0, -0.36, -0.02, 0.5, 0.72, 0.04, this.capePivot);
-    part(BOX, lam(0xffd84a), 0, -0.01, 0.01, 0.56, 0.06, 0.06, this.capePivot);
+    this.capePivot = pivot(0, 0.42, -0.16, this.body);
+    this.capeMat = lam(0xff5b6e, { roughness: 0.7, side: THREE.DoubleSide });
+    this.capeMesh = part(BOX, this.capeMat, 0, -0.3, -0.02, 0.42, 0.6, 0.03, this.capePivot);
+    part(CYL, lam(0xffd84a), 0, 0.0, 0.03, 0.04, 0.4, 0.04, this.capePivot).rotation.z = Math.PI / 2;
     this.capePivot.visible = false;
   }
 
@@ -137,6 +182,7 @@ export class Player {
     this.hatSlot.clear();
     this.prop = null;
     this.hat = id || null;
+    if (this.topHair) this.topHair.visible = !id || id === 'shades' || id === 'sprout' || id === 'bear';
     const g = this.hatSlot;
     const gold = lam(0xffcf33, { emissive: 0x664400, emissiveIntensity: 0.6 });
     const black = lam(0x1d1d2b), white = lam(0xffffff);
@@ -151,11 +197,11 @@ export class Player {
       }
       case 'shades': {
         for (const s of [-1, 1]) {
-          part(BOX, black, s * 0.15, 0.33, 0.31, 0.22, 0.13, 0.03, g);
-          part(BOX, black, s * 0.32, 0.35, 0.15, 0.03, 0.03, 0.32, g);
-          part(BOX, white, s * 0.15 + 0.05, 0.36, 0.327, 0.05, 0.025, 0.01, g);
+          part(BOX, black, s * 0.125, 0.36, 0.335, 0.19, 0.12, 0.03, g);
+          part(BOX, black, s * 0.33, 0.39, 0.17, 0.03, 0.03, 0.32, g);
+          part(BOX, white, s * 0.125 + 0.05, 0.39, 0.352, 0.05, 0.025, 0.01, g);
         }
-        part(BOX, black, 0, 0.35, 0.31, 0.1, 0.03, 0.03, g);
+        part(BOX, black, 0, 0.39, 0.335, 0.08, 0.03, 0.03, g);
         break;
       }
       case 'propeller': {
@@ -217,9 +263,9 @@ export class Player {
       }
       case 'ghost': {
         const sheet = lam(0xf4f6ff, { emissive: 0x334466, emissiveIntensity: 0.25 });
-        part(DOME, sheet, 0, 0.66, 0, 0.42, 0.42, 0.42, g);
-        for (const s of [-1, 1]) part(BOX, black, s * 0.12, 0.86, 0.36, 0.08, 0.1, 0.02, g);
-        part(BOX, black, 0, 0.75, 0.38, 0.1, 0.06, 0.02, g);
+        part(DOME, sheet, 0, 0.6, 0, 0.42, 0.42, 0.42, g);
+        for (const s of [-1, 1]) part(BALL, black, s * 0.12, 0.82, 0.34, 0.035, 0.05, 0.02, g);
+        part(BALL, black, 0, 0.72, 0.37, 0.05, 0.03, 0.02, g);
         break;
       }
       case 'witchhat': {
@@ -365,7 +411,7 @@ export class Player {
     this.headScale = lerp(this.headScale, target, Math.min(1, dt * 9));
     const wob = this.bigT > 0 ? Math.sin(t * 18) * 0.14 * Math.min(1, this.bigT) : 0;
     this.head.scale.set(this.headScale + wob, this.headScale - wob, this.headScale + wob);
-    this.mouth.scale.set(this.bigT > 0 ? 0.14 : 0.1, this.bigT > 0 ? 0.09 : 0.03, 0.01);
+    this.mouth.scale.set(this.bigT > 0 ? 1.4 : 1, this.bigT > 0 ? 2.2 : 1, 1);
 
     // 망토 펄럭임
     if (this.capePivot.visible) {
@@ -394,7 +440,7 @@ export class Pet {
     this.g = new THREE.Group();
     scene.add(this.g);
     this.pos = this.g.position;
-    const body = lam(0x9ff3ff, { emissive: 0x2aa6c9, emissiveIntensity: 0.55 });
+    const body = lam(0x8ee8ff, { emissive: 0x1d8fb8, emissiveIntensity: 0.35, roughness: 0.35 });
     this.bodyMat = body;
     part(ICO, body, 0, 0, 0, 0.2, 0.2, 0.2, this.g);
     part(ICO, new THREE.MeshBasicMaterial({ color: 0xbffaff, transparent: true, opacity: 0.22, depthWrite: false }), 0, 0, 0, 0.34, 0.34, 0.34, this.g);
@@ -442,6 +488,6 @@ export class Pet {
       this.needle.rotation.y += dt * 6;
     }
     this.glow = Math.max(0, this.glow - dt);
-    this.bodyMat.emissiveIntensity = 0.55 + this.glow * 1.2 + Math.sin(t * 3) * 0.1;
+    this.bodyMat.emissiveIntensity = 0.35 + this.glow * 1.2 + Math.sin(t * 3) * 0.08;
   }
 }

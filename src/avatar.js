@@ -3,26 +3,34 @@
 //  모자·망토가 바로 보이고, 정답·오답·탈출에 따라 몸짓을 합니다.
 // =============================================================
 import * as THREE from 'three';
-import { Player, Pet } from './player.js?v=16';
+import { Player, Pet } from './player.js?v=17';
 
 export class Avatar {
   constructor() {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setClearColor(0x000000, 0);
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.05;
     this.canvas = this.renderer.domElement;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(30, 0.8, 0.1, 50);
     this.camera.position.set(0.35, 1.45, 6.2);
     this.camera.lookAt(0.35, 1.05, 0);
-    const hemi = new THREE.HemisphereLight(0xfff6fd, 0xc7b6e6, 1.5);
-    this.scene.add(hemi);
-    const sun = new THREE.DirectionalLight(0xfff0d8, 1.6);
-    sun.position.set(3, 5, 6);
-    this.scene.add(sun);
+    // 스튜디오 조명: 따뜻한 주광 + 부드러운 채움빛 + 뒤에서 비추는 테두리빛
+    this.scene.add(new THREE.HemisphereLight(0xfff4fb, 0xb9a6dc, 1.25));
+    const key = new THREE.DirectionalLight(0xfff0dd, 2.4);
+    key.position.set(2.5, 4, 5);
+    this.scene.add(key);
+    const fill = new THREE.DirectionalLight(0xdfe8ff, 0.8);
+    fill.position.set(-4, 2, 3);
+    this.scene.add(fill);
+    const rim = new THREE.DirectionalLight(0xffe2f4, 1.6);
+    rim.position.set(-2, 3, -4);
+    this.scene.add(rim);
     // 발밑 구름 받침
-    const cloudM = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
-    const ico = new THREE.IcosahedronGeometry(1, 1);
+    const cloudM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0xfff0f8, emissiveIntensity: 0.45 });
+    const ico = new THREE.IcosahedronGeometry(1, 3);
     [[0, -0.2, 0, 1.1, 0.35, 0.8], [-0.75, -0.25, 0.1, 0.55, 0.3, 0.5], [0.8, -0.25, 0.05, 0.6, 0.3, 0.5]].forEach(([x, y, z, sx, sy, sz]) => {
       const m = new THREE.Mesh(ico, cloudM);
       m.position.set(x, y, z);
