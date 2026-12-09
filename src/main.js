@@ -1,0 +1,1286 @@
+// =============================================================
+//  main.js — 그림 방 클릭형 방탈출
+//  방 그림 조사 · 가방 · 아이템 쓰기 · 퀴즈 자물쇠 · 순서 퍼즐
+//  요정 힌트 · 꾸미기 · 오프닝 · 엔딩 · 저장
+// =============================================================
+import { ROOMS } from './rooms.js';
+import { VILLAGES, QUIZ_SETTINGS } from './questions.js';
+import { HATS, CAPES } from './player.js';
+import { Avatar } from './avatar.js';
+import { Sound, Music } from './sound.js';
+import { Net, ONLINE } from './net.js';
+const MUSIC_KEYS = ['title', 'v1', 'v2', 'v3', 'v4', 'v5', 'boss', 'ending'];
+
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const DEBUG = /[?&]debug\b/.test(location.search);
+if (DEBUG) document.body.classList.add('debug');
+
+/* =============================================================
+   화면 크기
+   ============================================================= */
+const stage = $('stage');
+function scaleK() { return Math.min(window.innerWidth / 1280, window.innerHeight / 720) || 1; }
+function resize() {
+  stage.style.transform = `translate(-50%, -50%) scale(${scaleK()})`;
+  fxResize();
+}
+window.addEventListener('resize', resize);
+
+/* =============================================================
+   반짝이 · 꽃가루 (2D)
+   ============================================================= */
+const fxc = $('fxAll');
+const fx2 = fxc.getContext('2d');
+const parts = [];
+const CONF = ['#ff5d73', '#ff9f43', '#ffd93d', '#6bd96b', '#4fc3ff', '#b36bff', '#ffffff'];
+function fxResize() {
+  const d = Math.min(window.devicePixelRatio || 1, 2);
+  fxc.width = window.innerWidth * d;
+  fxc.height = window.innerHeight * d;
+  fxc.style.width = window.innerWidth + 'px';
+  fxc.style.height = window.innerHeight + 'px';
+  fx2.setTransform(d, 0, 0, d, 0, 0);
+}
+function sparkle(x, y, n = 10, colors = ['#fff3a0', '#ffffff', '#ffd84d'], speed = 160) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, s = speed * (0.3 + Math.random() * 0.7);
+    parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 40, g: 120, life: 0.7 + Math.random() * 0.4, max: 1.1, c: colors[i % colors.length], r: 2 + Math.random() * 3, star: true });
+  }
+}
+function confetti(n = 120) {
+  const w = window.innerWidth;
+  for (let i = 0; i < n; i++) {
+    parts.push({ x: Math.random() * w, y: -20 - Math.random() * 200, vx: (Math.random() - 0.5) * 80, vy: 80 + Math.random() * 160, g: 60, life: 3 + Math.random(), max: 4, c: CONF[i % CONF.length], r: 4 + Math.random() * 4, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 10 });
+  }
+}
+function fxUpdate(dt) {
+  fx2.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i];
+    p.life -= dt;
+    if (p.life <= 0) { parts.splice(i, 1); continue; }
+    p.vy += p.g * dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    fx2.globalAlpha = Math.min(1, p.life / 0.4);
+    fx2.fillStyle = p.c;
+    if (p.star) {
+      fx2.beginPath();
+      fx2.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      fx2.fill();
+    } else {
+      p.rot += p.vr * dt;
+      fx2.save();
+      fx2.translate(p.x, p.y);
+      fx2.rotate(p.rot);
+      fx2.fillRect(-p.r, -p.r * 0.5, p.r * 2, p.r);
+      fx2.restore();
+    }
+  }
+  fx2.globalAlpha = 1;
+}
+function centerOf(el) {
+  const r = el.getBoundingClientRect();
+  return [r.left + r.width / 2, r.top + r.height / 2];
+}
+
+/* =============================================================
+   게임 상태 · 저장
+   ============================================================= */
+const SAVE_KEY = 'dream5-escape-room-v1';
+const game = {
+  state: 'title', room: 0,
+  keys: [0, 0, 0, 0, 0], stars: [0, 0, 0, 0, 0], wrong: 0, time: 0,
+  hatsOpen: 0, hat: null, cape: null,
+  rs: null, // 지금 방의 상태
+};
+function freshRoomState() {
+  return { flags: new Set(), once: new Set(), got: new Set(), bag: [], quiz: {}, view: 0, sel: null, boss: 0 };
+}
+function save() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      room: game.room, keys: game.keys, stars: game.stars, wrong: game.wrong, time: Math.floor(game.time),
+      hatsOpen: game.hatsOpen, hat: game.hat, cape: game.cape,
+    }));
+  } catch (e) { /* 저장 안 되는 환경 */ }
+  pushLater();
+}
+// ---- 서버 저장 (로그인했을 때) ----
+const ME = { id: null, p: null, n: 0, best: null };
+const bits = (a) => a.reduce((m, v, i) => m | (v ? 1 << i : 0), 0);
+const unbits = (m) => [0, 1, 2, 3, 4].map((i) => ((m || 0) >> i) & 1);
+function progObj(reset) {
+  const o = reset
+    ? { r: 0, ks: 0, st: 0, w: 0, t: 0 }
+    : { r: game.room, ks: bits(game.keys), st: bits(game.stars), w: game.wrong, t: Math.floor(game.time) };
+  o.ho = game.hatsOpen | 0;
+  if (game.hat) o.hat = game.hat;
+  if (game.cape) o.cape = game.cape;
+  o.n = ME.n | 0;
+  if (ME.best) o.b = ME.best;
+  return o;
+}
+let pushT = null;
+function pushNow(reset) {
+  if (!ME.id) return Promise.resolve(null);
+  clearTimeout(pushT);
+  const id = ME.id, o = progObj(reset);
+  return Net.push(id, o).then((r) => { if (r && ME.id === id) { ME.p = r; if (r.b) ME.best = r.b; } return r; });
+}
+function pushLater() { if (!ME.id) return; clearTimeout(pushT); pushT = setTimeout(() => pushNow(false), 600); }
+function fromServer(p) {
+  return { room: p.r | 0, keys: unbits(p.ks), stars: unbits(p.st), wrong: p.w | 0, time: p.t || 0, hatsOpen: p.ho | 0, hat: p.hat || null, cape: p.cape || null };
+}
+function loadSave() { try { return JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { return null; } }
+function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* 무시 */ } }
+
+/* =============================================================
+   3D 아바타 (옆 칸)
+   ============================================================= */
+let avatar = null;
+try {
+  avatar = new Avatar();
+  avatar.mount($('avatarBox'));
+} catch (e) {
+  console.warn('3D 아바타를 만들 수 없음', e);
+}
+$('avatarBox').addEventListener('click', () => showHint());
+
+/* =============================================================
+   화면 전환
+   ============================================================= */
+function showScreen(name) {
+  ['title', 'intro', 'play', 'popup', 'ending', 'teacher'].forEach((s) => $(s).classList.toggle('on', s === name || (name === 'popup' && s === 'play')));
+  document.body.dataset.screen = name;
+}
+function fadeTo(fn) {
+  const f = $('fade');
+  f.classList.add('on');
+  return new Promise((res) => {
+    setTimeout(() => { fn(); f.classList.remove('on'); setTimeout(res, 550); }, 600);
+  });
+}
+function setBg(img, tint) {
+  const bg = $('bg');
+  bg.style.backgroundImage = img ? `url("${img}")` : '';
+  bg.style.backgroundColor = tint || '#cfeeff';
+  bg.classList.toggle('blur', !!tint);
+}
+
+/* =============================================================
+   인트로 (오프닝 그림 6장)
+   ============================================================= */
+// 컷신: 오프닝 · 마을 사이 · 마지막 (그림 + 글 + 오르골)
+const SCENES = {
+  opening: [
+    { t: '5교시, 따뜻한 햇살이 교실 창문으로 쏟아지던 오후…', img: 'assets/opening/01.jpg' },
+    { t: '선생님 목소리가 점점 자장가처럼 들리기 시작했다.', img: 'assets/opening/02.jpg' },
+    { t: '꾸벅… 꾸벅… 쿨쿨…', img: 'assets/opening/03.jpg' },
+    { t: '눈을 떠 보니 처음 보는 구름 위였다!', img: 'assets/opening/04.jpg', flash: true },
+    { t: '"어서 와! 나는 나침반 요정 나루야."', who: '나루', img: 'assets/opening/05.jpg' },
+    { t: '"다섯 마을에서 탈출해야 꿈에서 깰 수 있어!"', who: '나루', img: 'assets/opening/06.jpg' },
+  ],
+  t1: [
+    { t: '철컥! 다락방 문이 열리자 눈부신 빛이 쏟아졌다.', img: 'assets/story/t1a.jpg', flash: true },
+    { t: '폭신폭신한 구름 계단이 아래로 끝없이 이어져 있었다.', img: 'assets/story/t1a.jpg' },
+    { t: '째깍째깍… 시곗바늘이 거꾸로 도는 마을이다!', img: 'assets/story/t1b.jpg' },
+    { t: '"시계탑 기계실에 다음 문이 숨어 있대!"', who: '나루', img: 'assets/story/t1b.jpg' },
+  ],
+  t2: [
+    { t: '덜컹! 기계실 바닥이 열리며 황금 톱니 미끄럼틀이 나타났다.', img: 'assets/story/t2a.jpg', flash: true },
+    { t: '슈우웅~ 빙글빙글 아래로, 아래로!', img: 'assets/story/t2a.jpg' },
+    { t: '도착한 곳은 달콤한 냄새가 가득한 과자 마을!', img: 'assets/story/t2b.jpg' },
+    { t: '"과자 가게 어딘가에 문을 여는 열쇠가 있어. 먹으면 안 돼!"', who: '나루', img: 'assets/story/t2b.jpg' },
+  ],
+  t3: [
+    { t: '과자 가게 문을 나서자 하늘이 보랏빛 밤으로 바뀌었다.', img: 'assets/story/t3a.jpg', flash: true },
+    { t: '쏟아지는 별똥별 사이로 무언가 반짝였다.', img: 'assets/story/t3a.jpg' },
+    { t: '책장이 둥둥 떠다니는 별빛 도서관이다!', img: 'assets/story/t3b.jpg' },
+    { t: '"쉿, 도서관에서는 조용히! 불부터 켜야 할 거야."', who: '나루', img: 'assets/story/t3b.jpg' },
+  ],
+  t4: [
+    { t: '망원경에서 뻗은 빛이 하늘에 무지개 다리를 놓았다.', img: 'assets/story/t4a.jpg', flash: true },
+    { t: '다리 끝에는 파스텔빛 무지개 성이 서 있었다.', img: 'assets/story/t4b.jpg' },
+    { t: '성 안에서 커다란 코 고는 소리가 들려왔다… 드르렁~', img: 'assets/story/t4b.jpg' },
+    { t: '"졸음 대마왕이야! 대마왕을 깨워야 꿈에서 나갈 수 있어!"', who: '나루', img: 'assets/story/t4b.jpg' },
+  ],
+  final: [
+    { t: '따르르르릉!!! 자명종 소리가 성 안을 가득 채웠다.', img: 'assets/story/t5a.jpg', flash: true },
+    { t: '무지개 포털이 활짝 열리고, 나루가 손을 흔들었다.', img: 'assets/story/t5a.jpg' },
+    { t: '…번쩍! 눈을 떠 보니 교실이었다.', img: 'assets/story/t5b.jpg', flash: true },
+    { t: '꿈이었나? 그런데 책상 위에 작은 황금 열쇠가 놓여 있었다.', img: 'assets/story/t5b.jpg' },
+  ],
+};
+const picOK = {};
+function preloadScene(key) {
+  (SCENES[key] || []).forEach((l) => {
+    if (picOK[l.img] !== undefined) return;
+    picOK[l.img] = false;
+    const im = new Image();
+    im.onload = () => { picOK[l.img] = true; };
+    im.src = l.img;
+  });
+}
+Object.keys(SCENES).forEach(preloadScene);
+
+let scene = null, introI = 0, introChar = 0, introTimer = null, introAuto = null, introLayer = 0, introMusic = null, lastPic = null;
+function playScenes(key, done) {
+  scene = { lines: SCENES[key] || [], done };
+  Music.play(null);
+  game.state = 'intro';
+  showScreen('intro');
+  $('introBg').classList.add('on');
+  introI = -1;
+  lastPic = null;
+  startMusicBox();
+  nextIntro();
+}
+function startIntro() { playScenes('opening', () => startRoom(0)); }
+function showIntroPic(i) {
+  const line = scene.lines[i];
+  if (line.img === lastPic && !line.flash) return;
+  lastPic = line.img;
+  const layers = [$('introPicA'), $('introPicB')];
+  const old = layers[introLayer];
+  introLayer = 1 - introLayer;
+  const el = layers[introLayer];
+  const has = !!picOK[line.img];
+  el.className = 'pic' + (has ? '' : ' fb' + ((i % 6) + 1));
+  el.style.backgroundImage = has ? `url("${line.img}")` : '';
+  void el.offsetWidth;
+  el.classList.add('on');
+  old.classList.remove('on');
+  $('intro').classList.toggle('pic', has);
+  if (line.flash) {
+    const f = $('fade');
+    f.style.transition = 'none';
+    f.classList.add('on');
+    void f.offsetWidth;
+    f.style.transition = 'opacity 0.9s ease';
+    f.classList.remove('on');
+    setTimeout(() => { f.style.transition = ''; }, 950);
+    Sound.star();
+  }
+}
+function nextIntro() {
+  if (game.state !== 'intro' || !scene) return;
+  clearTimeout(introAuto);
+  const L = scene.lines;
+  const line = L[introI];
+  if (line && introChar < line.t.length) { introChar = line.t.length; renderIntro(); scheduleIntro(); return; }
+  introI++;
+  if (introI >= L.length) { endIntro(); return; }
+  introChar = 0;
+  showIntroPic(introI);
+  clearInterval(introTimer);
+  introTimer = setInterval(() => {
+    introChar++;
+    renderIntro();
+    if (introChar >= L[introI].t.length) { clearInterval(introTimer); scheduleIntro(); }
+  }, 45);
+  renderIntro();
+}
+function scheduleIntro() {
+  clearTimeout(introAuto);
+  const i = introI;
+  introAuto = setTimeout(() => { if (game.state === 'intro' && introI === i) nextIntro(); }, 3200);
+}
+function renderIntro() {
+  const line = scene && scene.lines[introI];
+  if (!line) return;
+  $('introTxt').textContent = line.t.slice(0, introChar);
+  fitText($('introTxt'), 30, 20);
+  $('introName').classList.toggle('hidden', !line.who);
+  if (line.who) $('introNameTxt').textContent = line.who;
+  $('introNext').classList.toggle('hidden', introChar < line.t.length);
+}
+function startMusicBox() {
+  stopMusicBox();
+  const chords = [[523.25, 659.25, 783.99, 987.77], [440, 523.25, 659.25, 783.99], [349.23, 440, 523.25, 659.25], [392, 493.88, 587.33, 783.99]];
+  let k = 0;
+  const play = () => {
+    const c = chords[Math.floor(k / 4) % 4];
+    Sound.tone({ f: c[k % 4] * 2, d: 1.3, type: 'sine', v: 0.07 });
+    Sound.tone({ f: c[k % 4] * 4, d: 0.5, type: 'triangle', v: 0.015 });
+    if (k % 4 === 0) Sound.tone({ f: c[0] / 2, d: 1.6, type: 'sine', v: 0.05 });
+    k++;
+  };
+  play();
+  introMusic = setInterval(play, 340);
+}
+function stopMusicBox() { clearInterval(introMusic); introMusic = null; }
+function endIntro() {
+  if (!scene) return;
+  clearInterval(introTimer);
+  clearTimeout(introAuto);
+  stopMusicBox();
+  const done = scene.done;
+  scene = null;
+  game.state = 'transition';
+  fadeTo(() => {
+    $('introBg').classList.remove('on');
+    $('intro').classList.remove('pic');
+    done();
+  });
+}
+$('intro').addEventListener('pointerdown', (e) => { if (e.target.closest('#btnSkip')) return; nextIntro(); });
+$('btnSkip').addEventListener('click', () => { if (game.state === 'intro') endIntro(); });
+
+/* =============================================================
+   방 만들기
+   ============================================================= */
+const room = () => ROOMS[game.room];
+const vIndex = () => room().village - 1;
+const views = (r = room()) => r.views || [{ img: r.img, spots: r.spots, darks: r.darks, dim: r.dim, glows: r.glows }];
+const curView = () => views()[game.rs.view];
+
+function startRoom(i) {
+  popKind = null;
+  game.room = i;
+  game.rs = freshRoomState();
+  const r = room();
+  $('rNum').textContent = `${r.village}마을`;
+  $('rName').textContent = r.name;
+  renderView(true);
+  renderBag();
+  say('');
+  setBg(null, '#f3e6ff');
+  showScreen('play');
+  game.state = 'play';
+  updateHUD();
+  save();
+  Music.play('v' + r.village);
+}
+
+function renderView(instant) {
+  const v = curView();
+  const img = $('roomImg');
+  if (!instant) {
+    img.classList.remove('swap');
+    void img.offsetWidth;
+    img.classList.add('swap');
+  }
+  img.src = v.img;
+  const spots = $('spots');
+  spots.innerHTML = '';
+  v.spots.forEach((s) => {
+    const b = document.createElement('button');
+    b.className = 'spot';
+    b.dataset.id = s.id;
+    b.style.left = s.rect[0] + '%';
+    b.style.top = s.rect[1] + '%';
+    b.style.width = s.rect[2] + '%';
+    b.style.height = s.rect[3] + '%';
+    if (DEBUG) b.textContent = s.id;
+    b.addEventListener('click', (e) => clickSpot(s, b, e));
+    spots.appendChild(b);
+  });
+  const n = views().length;
+  $('navL').classList.toggle('hidden', n < 2 || game.rs.view === 0);
+  $('navR').classList.toggle('hidden', n < 2 || game.rs.view === n - 1);
+  renderDarks();
+}
+function canEnter(n) {
+  const v = views()[n];
+  if (v && v.need && !game.rs.flags.has(v.need.flag)) { say(v.need.text, 'locked'); return false; }
+  return true;
+}
+function goView(d) {
+  if (game.state !== 'play') return;
+  const n = views().length;
+  const nv = clamp(game.rs.view + d, 0, n - 1);
+  if (nv === game.rs.view) return;
+  if (!canEnter(nv)) { const b = $(d < 0 ? 'navL' : 'navR'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }
+  game.rs.view = nv;
+  Sound.step();
+  renderView(false);
+}
+$('navL').addEventListener('click', () => goView(-1));
+$('navR').addEventListener('click', () => goView(1));
+
+function renderDarks() {
+  const v = curView();
+  const box = $('darks');
+  box.innerHTML = '';
+  (v.darks || []).forEach((d) => {
+    if (game.rs.flags.has(d.lit)) return;
+    const el = document.createElement('div');
+    el.className = 'dark';
+    el.style.left = d.rect[0] + '%';
+    el.style.top = d.rect[1] + '%';
+    el.style.width = d.rect[2] + '%';
+    el.style.height = d.rect[3] + '%';
+    box.appendChild(el);
+  });
+  (v.glows || []).forEach((d) => {
+    if (!game.rs.flags.has(d.on)) return;
+    const el = document.createElement('div');
+    el.className = 'glow';
+    el.style.left = d.rect[0] + '%';
+    el.style.top = d.rect[1] + '%';
+    el.style.width = d.rect[2] + '%';
+    el.style.height = d.rect[3] + '%';
+    box.appendChild(el);
+  });
+  $('dim').classList.toggle('on', !!(v.dim && !game.rs.flags.has(v.dim)));
+}
+
+function clickSpot(s, el, e) {
+  if (game.state !== 'play') return;
+  sparkle(e.clientX, e.clientY, 6);
+  s.click(api(el));
+}
+
+/* ---------- 방 데이터가 쓰는 도우미 ---------- */
+function api(el) {
+  const rs = game.rs;
+  const g = {
+    has: (id) => rs.bag.includes(id),
+    got: (id) => rs.got.has(id),
+    flag: (f) => rs.flags.has(f),
+    set: (f) => { rs.flags.add(f); renderDarks(); },
+    give: (id, text) => {
+      if (!rs.bag.includes(id)) rs.bag.push(id);
+      rs.got.add(id);
+      renderBag(id);
+      say(text, 'item');
+      if (avatar) avatar.react('wave');
+      const slot = document.querySelector(`#bag .slot[data-id="${id}"]`);
+      if (slot) { const [x, y] = centerOf(slot); sparkle(x, y, 16); }
+    },
+    take: (id) => { rs.bag = rs.bag.filter((k) => k !== id); if (rs.sel === id) rs.sel = null; renderBag(); },
+    say: (text, snd = 'search') => say(text, snd),
+    locked: (text) => {
+      say(text, 'locked');
+      if (el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+    },
+    once: (key, fn, elseText) => {
+      if (rs.once.has(key)) return say(elseText || '아무것도 없다.');
+      rs.once.add(key);
+      fn();
+    },
+    did: (key) => rs.once.has(key),
+    note: (id, title) => openNote(id, title),
+    openLock: (opt) => openLock(opt),
+    openOrder: (id, done) => openPuzzle(id, done),
+    puzzle: (id, done) => openPuzzle(id, done),
+    boss: (done) => openBossQuiz(done),
+    view: (n) => { if (!canEnter(n)) return; game.rs.view = n; Sound.step(); renderView(false); },
+    gives: (ids, text) => { ids.forEach((id) => { if (!rs.bag.includes(id)) rs.bag.push(id); rs.got.add(id); }); renderBag(ids[ids.length - 1]); say(text, 'item'); if (avatar) avatar.react('wave'); },
+    glowAt: (x, y) => { const rb = $('room').getBoundingClientRect(); const k = rb.width / 1024; sparkle(rb.left + x * 10.24 * k, rb.top + y * 5.76 * k, 30, ['#fff3a0', '#ffffff', '#ffd84a'], 220); },
+    star: (text, elseText) => {
+      if (game.stars[vIndex()]) return say(elseText);
+      collectStar(text, el);
+    },
+    escape: () => escapeRoom(),
+    quizDone: (n) => Object.values(rs.quiz).filter(Boolean).length >= n,
+    react: (k) => { if (avatar) avatar.react(k); },
+    sound: (k) => { if (Sound[k]) Sound[k](); },
+  };
+  return g;
+}
+
+/* ---------- 알림 줄 ---------- */
+let msgTimer = null;
+function say(text, snd) {
+  const m = $('msg');
+  clearTimeout(msgTimer);
+  if (!text) { m.classList.add('empty'); $('msgTxt').textContent = ''; return; }
+  m.classList.remove('empty', 'hint');
+  $('msgTxt').textContent = text;
+  fitText($('msgTxt'), 24, 15);
+  m.classList.remove('pop');
+  void m.offsetWidth;
+  m.classList.add('pop');
+  if (snd && Sound[snd]) Sound[snd]();
+  msgTimer = setTimeout(() => m.classList.add('empty'), 5200);
+}
+
+/* ---------- 가방 ---------- */
+const BAG_SLOTS = 8;
+function renderBag(newId) {
+  const r = room();
+  const bag = $('bag');
+  let h = '';
+  for (let i = 0; i < BAG_SLOTS; i++) {
+    const id = game.rs.bag[i];
+    if (!id) { h += '<div class="slot empty"></div>'; continue; }
+    const it = r.items[id];
+    const solved = it.quiz !== undefined && game.rs.quiz[id];
+    const digit = solved ? `<b class="digit">${r.code[it.quiz]}</b>` : '';
+    const cls = ['slot', id === newId ? 'new' : '', solved ? 'solved' : '', game.rs.sel === id ? 'sel' : ''].join(' ');
+    h += `<button class="${cls}" data-id="${id}"><span class="si">${it.icon}</span><span class="sl">${it.name}</span>${digit}</button>`;
+  }
+  bag.innerHTML = h;
+  bag.querySelectorAll('button.slot').forEach((b) => {
+    b.addEventListener('click', () => useBagItem(b.dataset.id, b));
+    fitText(b.querySelector('.sl'), 13, 10);
+  });
+}
+function findRecipe(a, b) {
+  return (room().combine || []).find((c) => (c.a === a && c.b === b) || (c.a === b && c.b === a));
+}
+function useBagItem(id, el) {
+  if (game.state !== 'play') return;
+  const rs = game.rs;
+  const it = room().items[id];
+  if (it.quiz !== undefined) {
+    rs.sel = null;
+    renderBag();
+    if (rs.quiz[id]) return openDigitNote(id);
+    return openQuiz(id);
+  }
+  if (it.note) { rs.sel = null; renderBag(); return openNote(it.note, it.name); }
+  // 고른 물건이 있으면 합쳐 보기
+  if (rs.sel && rs.sel !== id) {
+    const rc = findRecipe(rs.sel, id);
+    if (rc) {
+      rs.bag = rs.bag.filter((k) => k !== rc.a && k !== rc.b);
+      rs.sel = null;
+      api(null).give(rc.result, rc.text || '두 물건을 합쳤다!');
+      Sound.combine();
+      if (avatar) avatar.react('cheer');
+      return;
+    }
+  }
+  rs.sel = rs.sel === id ? null : id;
+  renderBag();
+  if (rs.sel) say(it.desc || `${it.icon} ${it.name}`, 'click');
+}
+
+/* ---------- 요정 힌트 ---------- */
+function showHint() {
+  if (game.state !== 'play') return;
+  const r = room();
+  const text = r.hints ? r.hints(api(null)) : '';
+  if (!text) return;
+  say('🧚 ' + text, 'hint');
+  $('msg').classList.add('hint');
+  if (avatar) avatar.react('hint');
+}
+
+/* ---------- 비밀의 황금 별 ---------- */
+function collectStar(text, el) {
+  game.stars[vIndex()] = 1;
+  say(text, 'star');
+  if (el) { const [x, y] = centerOf(el); sparkle(x, y, 40, ['#ffd84a', '#ffffff', '#fff3a0'], 260); }
+  const cnt = capesOpen();
+  const cape = CAPES[cnt - 1];
+  if (cape) equipCape(cape.id);
+  if (avatar) avatar.react('cheer');
+  updateHUD();
+  save();
+}
+
+/* =============================================================
+   팝업 (쪽지 · 퀴즈 · 자물쇠 · 순서 퍼즐 · 옷장 · 탈출)
+   ============================================================= */
+let popKind = null, popClose = null;
+function openPop(kind, title, html, onClose) {
+  popKind = kind;
+  popClose = onClose || null;
+  Music.duck(kind.startsWith('quiz') && !kind.includes('boss'));
+  $('pop').className = 'card ' + kind;
+  $('popTitle').textContent = title;
+  $('popDots').innerHTML = '';
+  $('popBody').innerHTML = html;
+  $('popX').classList.toggle('hidden', kind === 'clear');
+  showScreen('popup');
+  game.state = 'popup';
+}
+function closePop() {
+  if (game.state !== 'popup') return;
+  Music.duck(false);
+  const cb = popClose;
+  popKind = null;
+  popClose = null;
+  showScreen('play');
+  game.state = 'play';
+  if (cb) cb();
+}
+$('popX').addEventListener('click', () => { Sound.click(); closePop(); });
+function shakePop() {
+  const p = $('pop');
+  p.classList.remove('shake');
+  void p.offsetWidth;
+  p.classList.add('shake');
+}
+
+/* ---------- 쪽지 ---------- */
+function openNote(noteId, title) {
+  const n = room().notes[noteId];
+  let inner = '';
+  if (n.kind === 'dots') inner = `<div class="row-center dots-note">${n.colors.map((c) => `<i style="background:${c}"></i>`).join('')}</div>`;
+  else if (n.kind === 'stars') inner = starMapSVG(n.on);
+  else if (n.kind === 'words') inner = n.lines.map((l) => `<div class="note-line" style="color:${l.color || 'inherit'}">${l.t}</div>`).join('');
+  else inner = `<div class="note-text" style="font-size:${n.size || 28}px">${n.text || ''}</div>`;
+  openPop('note', title, `<div class="paper ${n.kind || ''}">${inner}</div>`);
+  Sound.paper();
+  document.querySelectorAll('#popBody .note-line, #popBody .note-text').forEach((el) => fitText(el, parseFloat(getComputedStyle(el).fontSize), 16));
+  Sound.click();
+}
+// 별 12개 원판 (별 지도 쪽지 · 별 고르기 퍼즐 공용)
+function starRing(i) { const a = i * Math.PI / 6; return { x: 50 + 32.5 * Math.sin(a), y: 50 - 38.2 * Math.cos(a) }; }
+function starMapSVG(on) {
+  const pts = Array.from({ length: 12 }, (_, i) => starRing(i));
+  const star = (p, lit) => `<polygon transform="translate(${p.x * 4},${p.y * 3.4}) scale(${lit ? 1.25 : 0.9})" points="0,-12 3.5,-4 12,-4 5,2 8,11 0,5.5 -8,11 -5,2 -12,-4 -3.5,-4" fill="${lit ? '#ffd84a' : '#d9d2f2'}" stroke="${lit ? '#e0a800' : 'none'}" stroke-width="1.5"/>`;
+  const line = on.map((i) => `${pts[i].x * 4},${pts[i].y * 3.4}`).join(' ');
+  return `<svg class="starmap" viewBox="0 0 400 340"><circle cx="200" cy="170" r="150" fill="none" stroke="#e8dcc0" stroke-width="3" stroke-dasharray="6 8"/><polyline points="${line}" fill="none" stroke="#f0b400" stroke-width="4" stroke-linejoin="round"/>${pts.map((p, i) => star(p, on.includes(i))).join('')}</svg>`;
+}
+const ORD = ['첫째', '둘째', '셋째', '넷째', '다섯째'];
+function openDigitNote(id) {
+  const r = room();
+  const k = r.items[id].quiz;
+  openPop('note', r.items[id].name, `<div class="paper"><div class="digit-big">${r.code[k]}</div><div class="digit-cap">${ORD[k]} 숫자</div></div>`);
+  Sound.click();
+}
+
+/* ---------- 퀴즈 ---------- */
+const pools = VILLAGES.map(() => []);
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function drawQuestion(vi) {
+  const src = (VILLAGES[vi] && VILLAGES[vi].questions) || [];
+  if (!src.length) return { q: '문제가 없어요', choices: ['확인'], answer: 1 };
+  if (!pools[vi].length) pools[vi] = shuffle(src.map((_, i) => i));
+  return src[pools[vi].pop()];
+}
+function escapeHTML(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+let quiz = null;
+function quizHTML(q, order) {
+  return `
+    <div id="quizQ" class="say"><span id="quizQText"></span></div>
+    <div id="quizChoices" class="n${order.length}">${order.map((ci, i) => `<button class="btn choice" data-i="${i}"><span class="cn">${i + 1}</span><span class="ctw"><span class="ct">${escapeHTML(q.choices[ci])}</span></span></button>`).join('')}</div>
+    <div id="quizFoot" class="row-center">
+      <button id="btnHint" class="btn hint">🧚 힌트</button>
+      <div id="hintSay" class="say hidden"><span id="hintText"></span></div>
+    </div>`;
+}
+function fillQuiz() {
+  $('quizQText').textContent = quiz.q.q;
+  fitBlock($('quizQText'), 32, 18);
+  document.querySelectorAll('#quizChoices .choice').forEach((b) => {
+    b.addEventListener('click', () => chooseAnswer(+b.dataset.i));
+    fitText(b.querySelector('.ct'), 26, 15, true);
+  });
+  $('btnHint').addEventListener('click', quizHint);
+}
+function newQuiz(extra) {
+  const vi = vIndex();
+  const q = drawQuestion(vi);
+  let order = q.choices.map((_, i) => i);
+  if (QUIZ_SETTINGS.shuffleChoices && order.length > 2) order = shuffle(order);
+  quiz = Object.assign({ q, order, answered: false, hint: false }, extra);
+  return quiz;
+}
+function openQuiz(itemId) {
+  newQuiz({ itemId });
+  const subject = (VILLAGES[vIndex()] && VILLAGES[vIndex()].subject) || '';
+  openPop('quiz', `${room().items[itemId].name} · ${subject}`, quizHTML(quiz.q, quiz.order), () => { quiz = null; });
+  fillQuiz();
+  Sound.click();
+}
+// 졸음 대마왕: 연속 퀴즈
+let bossDone = null;
+function bossHearts() {
+  const need = QUIZ_SETTINGS.bossNeed;
+  let h = '';
+  for (let i = 0; i < need; i++) h += `<span class="heart ${i < need - game.rs.boss ? '' : 'off'}">💜</span>`;
+  $('popDots').innerHTML = h;
+}
+function openBossQuiz(done) {
+  bossDone = done;
+  Music.play('boss');
+  newQuiz({ boss: true });
+  openPop('quiz boss', '졸음 대마왕', quizHTML(quiz.q, quiz.order), () => { quiz = null; });
+  bossHearts();
+  fillQuiz();
+  Sound.yawn();
+}
+function chooseAnswer(bi) {
+  if (!quiz || quiz.answered || !popKind || !popKind.startsWith('quiz')) return;
+  const btns = [...document.querySelectorAll('#quizChoices .choice')];
+  if (!btns[bi] || btns[bi].disabled) return;
+  quiz.answered = true;
+  const right = quiz.q.answer - 1;
+  const ok = quiz.order[bi] === right;
+  btns.forEach((b, i) => { b.disabled = true; if (quiz.order[i] === right) b.classList.add('ok'); });
+  if (!ok) btns[bi].classList.add('bad');
+  $('btnHint').disabled = true;
+  if (ok) {
+    Sound.correct();
+    confetti(70);
+    if (avatar) avatar.react('cheer');
+    if (quiz.boss) {
+      game.rs.boss++;
+      bossHearts();
+      setTimeout(() => Sound.bossHit(), 150);
+      $('pop').classList.add('hit');
+      setTimeout(() => $('pop').classList.remove('hit'), 500);
+      if (game.rs.boss >= QUIZ_SETTINGS.bossNeed) {
+        setTimeout(() => { if (popKind && popKind.startsWith('quiz')) { closePop(); const d = bossDone; bossDone = null; if (d) d(); } }, 1100);
+      } else {
+        setTimeout(() => {
+          if (!popKind || !popKind.startsWith('quiz')) return;
+          newQuiz({ boss: true });
+          $('popBody').innerHTML = quizHTML(quiz.q, quiz.order);
+          fillQuiz();
+        }, 1100);
+      }
+      return;
+    }
+    const itemId = quiz.itemId;
+    game.rs.quiz[itemId] = true;
+    setTimeout(() => {
+      if (popKind !== 'quiz') return;
+      const r = room();
+      const k = r.items[itemId].quiz;
+      $('popBody').innerHTML = `<div class="paper reveal"><div class="digit-big">${r.code[k]}</div><div class="digit-cap">${ORD[k]} 숫자</div></div>`;
+      $('pop').className = 'card note';
+      popKind = 'note';
+      renderBag(itemId);
+      Sound.item();
+    }, 900);
+  } else {
+    Sound.wrong();
+    game.wrong++;
+    updateHUD();
+    if (avatar) avatar.react('sad');
+    if (quiz.boss) {
+      if (QUIZ_SETTINGS.bossResetOnWrong) { game.rs.boss = 0; bossHearts(); }
+      Sound.yawn();
+      setTimeout(() => {
+        if (!popKind || !popKind.startsWith('quiz')) return;
+        newQuiz({ boss: true });
+        $('popBody').innerHTML = quizHTML(quiz.q, quiz.order);
+        fillQuiz();
+      }, 1300);
+      return;
+    }
+    setTimeout(() => { if (popKind && popKind.startsWith('quiz')) closePop(); }, 1300);
+  }
+}
+function quizHint() {
+  if (!quiz || quiz.answered || quiz.hint) return;
+  quiz.hint = true;
+  const btns = [...document.querySelectorAll('#quizChoices .choice')];
+  const right = quiz.q.answer - 1;
+  const wrongs = btns.filter((b, i) => quiz.order[i] !== right && !b.disabled);
+  if (wrongs.length > 1) {
+    const b = wrongs[Math.floor(Math.random() * wrongs.length)];
+    b.disabled = true;
+    b.classList.add('gone');
+  }
+  if (quiz.q.hint) {
+    $('hintText').textContent = quiz.q.hint;
+    $('hintSay').classList.remove('hidden');
+    fitText($('hintText'), 21, 14, true);
+  }
+  $('btnHint').disabled = true;
+  $('btnHint').classList.add('used');
+  if (avatar) avatar.react('hint');
+  Sound.hint();
+}
+
+/* ---------- 자물쇠 (숫자 · 영어 글자) ---------- */
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+function openLock(opt) {
+  const code = String(opt.code || room().code).toUpperCase();
+  const letters = opt.chars === 'letters';
+  const set = letters ? LETTERS : '0123456789';
+  const reels = code.split('').map(() => 0);
+  const reelHTML = reels.map((_, i) => `
+    <div class="reel" data-i="${i}">
+      <button class="btn up" data-i="${i}">▲</button>
+      <div class="num"><span>${set[0]}</span></div>
+      <button class="btn down" data-i="${i}">▼</button>
+    </div>`).join('');
+  openPop('lock' + (reels.length > 4 ? ' wide' : '') + (letters ? ' letters' : ''), opt.title || '자물쇠', `<div class="lockface"><div class="shackle"></div><div class="lockbody"><div class="reels row-center">${reelHTML}</div></div></div><div class="btns lockbtns"><button id="btnOpen" class="btn big">열기</button></div>`);
+  const draw = () => document.querySelectorAll('.reel .num span').forEach((el, i) => { el.textContent = set[reels[i]]; });
+  const n = set.length;
+  document.querySelectorAll('.reel .up').forEach((b) => b.addEventListener('click', () => { const i = +b.dataset.i; reels[i] = (reels[i] + 1) % n; draw(); Sound.dial(); }));
+  document.querySelectorAll('.reel .down').forEach((b) => b.addEventListener('click', () => { const i = +b.dataset.i; reels[i] = (reels[i] + n - 1) % n; draw(); Sound.dial(); }));
+  $('btnOpen').addEventListener('click', () => {
+    if (reels.map((k) => set[k]).join('') === code) {
+      Sound.unlock();
+      $('pop').classList.add('opened');
+      setTimeout(() => { closePop(); if (opt.onOpen) opt.onOpen(); }, 600);
+    } else {
+      Sound.locked();
+      shakePop();
+    }
+  });
+}
+
+/* ---------- 퍼즐 (창문 순서 · 판 순서 · 별 고르기 · 시계) ---------- */
+function openPuzzle(id, done) {
+  const pz = room().puzzles[id];
+  if (pz.kind === 'pick') return openPick(pz, done);
+  if (pz.kind === 'clock') return openClock(pz, done);
+  return openOrder(pz, done);
+}
+function puzzleWin(done) {
+  const [x, y] = centerOf($('pop'));
+  sparkle(x, y, 40, CONF, 300);
+  Sound.unlock();
+  setTimeout(() => { closePop(); done(); }, 700);
+}
+function openOrder(pz, done) {
+  const seq = [];
+  let inner;
+  if (pz.kind === 'window') {
+    const btnHTML = pz.buttons.map((b, i) => `<button class="cloudbtn" data-i="${i}" style="left:${b.x}%;top:${b.y}%;--c:${b.color}"><i></i></button>`).join('');
+    inner = `<div class="win"><div class="sky">${btnHTML}</div><div class="frame-v"></div><div class="frame-h"></div></div>`;
+  } else {
+    const btnHTML = pz.buttons.map((b, i) => `<button class="boardbtn" data-i="${i}" style="left:${b.x}%;top:${b.y}%;--c:${b.color || '#fff'};--s:${b.size || 80}px"><i>${b.icon || ''}</i>${b.label ? `<span>${b.label}</span>` : ''}</button>`).join('');
+    inner = `<div class="board ${pz.style || ''}">${pz.center ? `<div class="board-center">${pz.center}</div>` : ''}${btnHTML}</div>`;
+  }
+  openPop('order', pz.title, `${inner}<div class="row-center seqdots">${pz.answer.map(() => '<i></i>').join('')}</div>`);
+  const dots = () => document.querySelectorAll('.seqdots i').forEach((d, k) => { d.className = k < seq.length ? 'on' : ''; d.style.background = k < seq.length ? (pz.buttons[seq[k]].color || '#ffd84d') : ''; });
+  let busy = false;
+  document.querySelectorAll('.cloudbtn, .boardbtn').forEach((b) => b.addEventListener('click', () => {
+    if (busy) return;
+    const i = +b.dataset.i;
+    seq.push(i);
+    b.classList.remove('lit');
+    void b.offsetWidth;
+    b.classList.add('lit');
+    Sound.tone({ f: [523.25, 587.33, 659.25, 698.46, 783.99, 880, 987.77][seq.length - 1] || 1046.5, d: 0.25, type: 'triangle', v: 0.14 });
+    dots();
+    const k = seq.length - 1;
+    if (seq[k] !== pz.answer[k]) {
+      busy = true;
+      setTimeout(() => { Sound.locked(); shakePop(); seq.length = 0; dots(); busy = false; }, 250);
+      return;
+    }
+    if (seq.length === pz.answer.length) { busy = true; puzzleWin(done); }
+  }));
+}
+function openPick(pz, done) {
+  const on = new Set();
+  const btnHTML = pz.buttons.map((b, i) => `<button class="pickbtn" data-i="${i}" style="left:${b.x}%;top:${b.y}%"><i></i></button>`).join('');
+  openPop('pick', pz.title, `<div class="board night">${btnHTML}<svg class="pick-lines" viewBox="0 0 100 100" preserveAspectRatio="none"></svg></div><div class="btns pickbtns"><button id="btnPickOk" class="btn big">확인</button></div>`);
+  const draw = () => {
+    document.querySelectorAll('.pickbtn').forEach((b, i) => b.classList.toggle('on', on.has(i)));
+    const pts = pz.answer.filter((i) => on.has(i)).map((i) => pz.buttons[i]);
+    $('popBody').querySelector('.pick-lines').innerHTML = pz.lines && pts.length === pz.answer.length && on.size === pz.answer.length
+      ? `<polyline points="${pz.answer.map((i) => `${pz.buttons[i].x},${pz.buttons[i].y}`).join(' ')}" fill="none" stroke="#fff3a0" stroke-width="0.8" />` : '';
+  };
+  document.querySelectorAll('.pickbtn').forEach((b) => b.addEventListener('click', () => {
+    const i = +b.dataset.i;
+    if (on.has(i)) on.delete(i); else on.add(i);
+    Sound.tone({ f: on.has(i) ? 1046.5 : 659.25, d: 0.15, type: 'sine', v: 0.1 });
+    draw();
+  }));
+  $('btnPickOk').addEventListener('click', () => {
+    const ok = on.size === pz.answer.length && pz.answer.every((i) => on.has(i));
+    if (ok) { draw(); puzzleWin(done); } else { Sound.locked(); shakePop(); }
+  });
+}
+function openClock(pz, done) {
+  let h = pz.start ? pz.start[0] : 10, m = pz.start ? pz.start[1] : 10;
+  const ticks = Array.from({ length: 12 }, (_, i) => `<i class="tick" style="transform:rotate(${i * 30}deg)"></i>`).join('');
+  openPop('clock', pz.title, `<div class="clockface">${ticks}<div class="hand hour"></div><div class="hand minute"></div><div class="pin"></div></div>
+    <div class="row-center clockbtns"><button id="btnHour" class="btn">시침 ↻</button><button id="btnMin" class="btn">분침 ↻</button><button id="btnClockOk" class="btn big">확인</button></div>`);
+  const draw = () => {
+    document.querySelector('.hand.hour').style.transform = `rotate(${(h % 12) * 30 + m * 0.5}deg)`;
+    document.querySelector('.hand.minute').style.transform = `rotate(${m * 6}deg)`;
+    document.querySelector('.clockface').dataset.t = `${h % 12}:${m}`;
+  };
+  draw();
+  $('btnHour').addEventListener('click', () => { h = (h % 12) + 1; draw(); Sound.dial(); });
+  $('btnMin').addEventListener('click', () => { m = (m + 5) % 60; draw(); Sound.dial(); });
+  $('btnClockOk').addEventListener('click', () => {
+    if ((h % 12) === (pz.answer[0] % 12) && m === pz.answer[1]) puzzleWin(done);
+    else { Sound.locked(); shakePop(); }
+  });
+}
+
+/* ---------- 옷장 ---------- */
+const capesOpen = () => game.stars.reduce((a, b) => a + b, 0);
+function openCloset() {
+  const hatTiles = [{ id: null, name: '기본', icon: '🙂' }, ...HATS];
+  const capeTiles = [{ id: null, name: '없음' }, ...CAPES];
+  const sw = (c) => `<i class="swatch" style="background:#${c.color.toString(16).padStart(6, '0')}"></i>`;
+  openPop('closet', '옷장', `
+    <div class="closet-label">모자</div>
+    <div class="row-center tiles">${hatTiles.map((h, i) => { const lock = i > game.hatsOpen; return `<button class="tile ${lock ? 'locked' : ''} ${!lock && h.id === game.hat ? 'on' : ''}" data-kind="hat" data-i="${i}"><span class="ti">${lock ? '🔒' : h.icon}</span><span class="tl">${lock ? '?' : h.name}</span></button>`; }).join('')}</div>
+    <div class="closet-label">망토</div>
+    <div class="row-center tiles">${capeTiles.map((c, i) => { const lock = i > capesOpen(); return `<button class="tile ${lock ? 'locked' : ''} ${!lock && c.id === game.cape ? 'on' : ''}" data-kind="cape" data-i="${i}"><span class="ti">${lock ? '🔒' : c.id ? sw(c) : '✖'}</span><span class="tl">${lock ? '?' : c.name}</span></button>`; }).join('')}</div>`);
+  document.querySelectorAll('#popBody .tile').forEach((b) => b.addEventListener('click', () => {
+    const i = +b.dataset.i;
+    if (b.dataset.kind === 'hat') { if (i > game.hatsOpen) return; equipHat(i ? HATS[i - 1].id : null); }
+    else { if (i > capesOpen()) return; equipCape(i ? CAPES[i - 1].id : null); }
+    Sound.click();
+    if (avatar) avatar.react('wave');
+    openCloset();
+  }));
+}
+function equipHat(id) { game.hat = id; if (avatar) avatar.player.setHat(id); save(); }
+function equipCape(id) { game.cape = id; if (avatar) avatar.player.setCape(id); save(); }
+$('btnCloset').addEventListener('click', () => { if (game.state === 'play') { Sound.click(); openCloset(); } });
+$('btnSound').addEventListener('click', () => {
+  Sound.on = !Sound.on;
+  Music.mute();
+  $('btnSound').textContent = Sound.on ? '🔊' : '🔇';
+  $('btnSound').classList.toggle('off', !Sound.on);
+});
+
+/* ---------- 탈출 ---------- */
+function escapeRoom() {
+  const vi = vIndex();
+  game.keys[vi] = 1;
+  updateHUD();
+  Sound.door();
+  setTimeout(() => Sound.fanfare(), 500);
+  confetti(160);
+  if (avatar) avatar.react('dance');
+  const unlock = HATS[vi];
+  if (vi + 1 > game.hatsOpen) game.hatsOpen = vi + 1;
+  equipHat(unlock.id);
+  const last = game.room >= ROOMS.length - 1;
+  openPop('clear', '탈출 성공!', `
+    <div class="clear-main">🚪✨</div>
+    <div class="clear-title">${room().name} 탈출!</div>
+    <div class="tile clear-reward"><span class="ti">${unlock.icon}</span><span>새 모자 · ${unlock.name}</span></div>
+    <div class="btns"><button id="btnNext" class="btn big">${last ? '꿈에서 깨기' : '다음 마을로 ▶'}</button></div>`);
+  $('btnNext').addEventListener('click', () => {
+    Sound.click();
+    game.state = 'transition';
+    const next = game.room + 1;
+    if (!last) { game.room = next; game.rs = freshRoomState(); save(); }
+    fadeTo(() => {
+      if (last) playScenes('final', showEnding);
+      else playScenes('t' + next, () => startRoom(next));
+    });
+  });
+}
+
+/* ---------- 엔딩 ---------- */
+let endFxT = 0;
+async function showRank() {
+  const row = $('endRankRow');
+  row.classList.toggle('hidden', !ME.id);
+  if (!ME.id) return;
+  $('endRank').textContent = '…';
+  const mine = { t: Math.floor(game.time), w: game.wrong, s: capesOpen() };
+  ME.n = (ME.n | 0) + 1;
+  if (!ME.best || mine.t < ME.best.t || (mine.t === ME.best.t && mine.w < ME.best.w)) ME.best = mine;
+  await pushNow(true);
+  const all = await Net.all();
+  if (!all) { $('endRank').textContent = '-'; return; }
+  const list = Object.entries(all).filter(([, v]) => v && v.b).map(([id, v]) => ({ id, t: v.b.t, w: v.b.w }));
+  list.sort((a, b) => a.t - b.t || a.w - b.w);
+  const k = list.findIndex((x) => x.id === ME.id);
+  $('endRank').textContent = k < 0 ? '-' : `${k + 1}등 / ${list.length}명`;
+}
+function showEnding() {
+  game.hatsOpen = Math.max(game.hatsOpen, 5);
+  clearSave();
+  setBg('assets/story/t5b.jpg', '#fff1e0');
+  showScreen('ending');
+  game.state = 'ending';
+  $('endTime').textContent = fmtTime(game.time);
+  $('endWrong').textContent = `${game.wrong}개`;
+  $('endStars').textContent = `${capesOpen()} / 5`;
+  if (avatar) { avatar.mount($('endAvatar')); avatar.react('dance'); }
+  showRank();
+  Sound.fanfare();
+  confetti(200);
+  setTimeout(() => { if (game.state === 'ending') Music.play('ending'); }, 1600);
+}
+$('btnAgain').addEventListener('click', () => {
+  Sound.click();
+  fadeTo(() => {
+    if (avatar) avatar.mount($('avatarBox'));
+    newGame(null);
+    $('btnContinue').classList.add('hidden');
+    if (ME.id) $('titleBtns').classList.remove('hidden');
+    setBg('assets/opening/06.jpg');
+    showScreen('title');
+    game.state = 'title';
+    Music.play('title');
+  });
+});
+
+/* =============================================================
+   HUD
+   ============================================================= */
+const KEY_SVG = '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="10" cy="16" r="6.5" fill="none" stroke="currentColor" stroke-width="4"/><path d="M16 16h13M24 16v6M28.5 16v4.5" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>';
+$('keySlots').innerHTML = [0, 1, 2, 3, 4].map(() => `<span class="keyslot">${KEY_SVG}</span>`).join('');
+const fmtTime = (s) => { s = Math.floor(s); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
+function updateHUD() {
+  document.querySelectorAll('.keyslot').forEach((el, k) => el.classList.toggle('got', !!game.keys[k]));
+  $('starTxt').textContent = capesOpen();
+  $('wrongTxt').textContent = game.wrong;
+  $('timeTxt').textContent = fmtTime(game.time);
+}
+
+/* 글자가 칸을 넘으면 글씨를 줄임 */
+function inner(box) {
+  const cs = getComputedStyle(box);
+  return {
+    w: box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2,
+    h: box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 2,
+  };
+}
+function fitText(el, max, min, allowWrap = false) {
+  const room = inner(el.parentElement);
+  el.style.whiteSpace = 'nowrap';
+  el.style.display = '';
+  el.style.maxWidth = '';
+  el.style.fontSize = max + 'px';
+  let s = max;
+  const wide = () => Math.max(el.offsetWidth, el.scrollWidth) > room.w;
+  while (s > min && wide()) { s -= 1; el.style.fontSize = s + 'px'; }
+  if (allowWrap && wide()) {
+    el.style.whiteSpace = 'normal';
+    el.style.display = 'block';
+    el.style.maxWidth = room.w + 'px';
+    s = max;
+    el.style.fontSize = s + 'px';
+    while (s > min && el.offsetHeight > room.h) { s -= 1; el.style.fontSize = s + 'px'; }
+  }
+}
+function fitBlock(el, max, min) {
+  const room = inner(el.parentElement);
+  el.style.fontSize = max + 'px';
+  let s = max;
+  while (s > min && (el.offsetHeight > room.h || el.scrollWidth > room.w + 2)) { s -= 1; el.style.fontSize = s + 'px'; }
+}
+
+/* =============================================================
+   시작 · 이어하기
+   ============================================================= */
+function newGame(from) {
+  Object.assign(game, { room: 0, keys: [0, 0, 0, 0, 0], stars: [0, 0, 0, 0, 0], wrong: 0, time: 0, hatsOpen: 0, hat: null, cape: null });
+  if (from) {
+    game.room = clamp(from.room | 0, 0, ROOMS.length - 1);
+    if (Array.isArray(from.keys)) game.keys = from.keys.slice(0, 5);
+    if (Array.isArray(from.stars)) game.stars = from.stars.slice(0, 5);
+    game.wrong = from.wrong | 0;
+    game.time = from.time || 0;
+    game.hatsOpen = from.hatsOpen | 0;
+    game.hat = from.hat || null;
+    game.cape = from.cape || null;
+  }
+  if (avatar) { avatar.player.setHat(game.hat); avatar.player.setCape(game.cape); }
+}
+// 처음 화면을 한 번 누르면 소리 준비 + 처음 화면 음악
+$('title').addEventListener('pointerdown', () => {
+  Sound.init();
+  Music.preload(MUSIC_KEYS);
+  if (game.state === 'title') Music.play('title');
+});
+$('btnStart').addEventListener('click', () => {
+  Sound.init();
+  Music.preload(MUSIC_KEYS);
+  Sound.click();
+  clearSave();
+  newGame(null);
+  if (ME.p) {
+    game.hatsOpen = ME.p.ho | 0;
+    game.hat = ME.p.hat || null;
+    game.cape = ME.p.cape || null;
+    if (avatar) { avatar.player.setHat(game.hat); avatar.player.setCape(game.cape); }
+    pushNow(true);
+  }
+  startIntro();
+});
+$('btnContinue').addEventListener('click', () => {
+  Sound.init();
+  Music.preload(MUSIC_KEYS);
+  Sound.click();
+  newGame(ME.id && ME.p ? fromServer(ME.p) : loadSave());
+  game.state = 'transition';
+  fadeTo(() => startRoom(game.room));
+});
+
+/* =============================================================
+   메인 루프
+   ============================================================= */
+let last = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  frame(dt);
+}
+let lastSec = -1;
+function frame(dt) {
+  if (game.state === 'play' || game.state === 'popup') game.time += dt;
+  const sec = Math.floor(game.time);
+  if (sec !== lastSec) { lastSec = sec; $('timeTxt').textContent = fmtTime(game.time); }
+  if (avatar && (game.state === 'play' || game.state === 'popup' || game.state === 'ending' || game.state === 'transition')) {
+    avatar.fit(avatar.canvas.parentElement);
+    avatar.update(dt);
+    if (game.state === 'ending' && !avatar.player.emote) avatar.react('dance');
+  }
+  if (game.state === 'ending') {
+    endFxT -= dt;
+    if (endFxT <= 0) { endFxT = 2.5; confetti(60); }
+  }
+  fxUpdate(dt);
+}
+
+/* 처음 화면 */
+resize();
+setBg('assets/opening/06.jpg');
+
+/* =============================================================
+   로그인 (반·번호·비밀번호 4자리) · 선생님 화면
+   ============================================================= */
+let tMode = false, tFirst = false, fails = 0, lockUntil = 0;
+const onlyNum = (e) => { e.target.value = e.target.value.replace(/\D/g, ''); lMsg(''); };
+['inCls', 'inNo', 'inPin', 'inT1'].forEach((k) => {
+  $(k).addEventListener('input', onlyNum);
+  $(k).addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btnLogin').click(); e.stopPropagation(); });
+});
+$('inCls').addEventListener('input', (e) => { if (e.target.value.length >= 1 && +e.target.value > 1) $('inNo').focus(); });
+$('inNo').addEventListener('input', (e) => { if (e.target.value.length >= 2) $('inPin').focus(); });
+function lMsg(t) { $('lMsg').textContent = t || ''; }
+function lBad(t) {
+  lMsg(t);
+  Sound.locked();
+  const c = $('loginCard');
+  c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake');
+}
+function lBusy(b) { $('loginCard').classList.toggle('busy', b); }
+async function setLoginMode(t) {
+  tMode = t; tFirst = false;
+  lMsg('');
+  $('btnTeacher').textContent = t ? '학생' : '선생님';
+  $('rowStu').classList.toggle('hidden', t);
+  $('rowT1').classList.add('hidden');
+  $('pinL').textContent = '비밀번호';
+  $('inPin').maxLength = t ? 6 : 4;
+  $('inPin').value = ''; $('inT1').value = '';
+  if (!t) { $('inCls').focus(); return; }
+  lBusy(true);
+  const st = await Net.teacherState();
+  lBusy(false);
+  if (!tMode) return;
+  if (st.err) { lMsg('인터넷 연결을 확인해 주세요'); return; }
+  tFirst = !st.set;
+  $('rowT1').classList.toggle('hidden', !tFirst);
+  $('pinL').textContent = tFirst ? '한 번 더' : '비밀번호';
+  (tFirst ? $('inT1') : $('inPin')).focus();
+}
+$('btnTeacher').addEventListener('click', () => { Sound.init(); Sound.click(); setLoginMode(!tMode); });
+$('btnLogin').addEventListener('click', async () => {
+  Sound.init();
+  if (Date.now() < lockUntil) return lBad('잠시 뒤에 다시 해 주세요');
+  const pin = $('inPin').value;
+  if (tMode) {
+    if (tFirst) {
+      const p1 = $('inT1').value;
+      if (p1.length !== 6) return lBad('비밀번호 6자리');
+      if (pin !== p1) return lBad('두 비밀번호가 달라요');
+      lBusy(true); const r = await Net.teacherSet(pin); lBusy(false);
+      if (r.err) return lBad(r.err === 'net' ? '인터넷 연결을 확인해 주세요' : '이미 만들어져 있어요');
+      return openTeacher();
+    }
+    if (pin.length !== 6) return lBad('비밀번호 6자리');
+    lBusy(true); const r = await Net.teacherLogin(pin); lBusy(false);
+    if (r.err) { fails++; if (fails >= 5) { lockUntil = Date.now() + 30000; fails = 0; } return lBad(r.err === 'net' ? '인터넷 연결을 확인해 주세요' : '비밀번호가 달라요'); }
+    return openTeacher();
+  }
+  const cls = +$('inCls').value, no = +$('inNo').value;
+  if (!(cls >= 1 && cls <= 19)) { $('inCls').focus(); return lBad('반을 넣어 주세요'); }
+  if (!(no >= 1 && no <= 40)) { $('inNo').focus(); return lBad('번호를 넣어 주세요'); }
+  if (pin.length !== 4) { $('inPin').focus(); return lBad('비밀번호 4자리'); }
+  lBusy(true);
+  const r = await Net.stuLogin(cls, no, pin);
+  lBusy(false);
+  if (r.err) {
+    if (r.err === 'pin') { fails++; if (fails >= 5) { lockUntil = Date.now() + 30000; fails = 0; } }
+    return lBad(r.err === 'net' ? '인터넷 연결을 확인해 주세요' : '비밀번호가 달라요');
+  }
+  fails = 0;
+  ME.id = r.id; ME.p = r.p || null; ME.n = (r.p && r.p.n) | 0; ME.best = (r.p && r.p.b) || null;
+  Sound.unlock();
+  $('whoTxt').textContent = `${cls}반 ${no}번`;
+  $('loginCard').classList.add('hidden');
+  $('btnTeacher').classList.add('hidden');
+  $('whoTag').classList.remove('hidden');
+  $('titleBtns').classList.remove('hidden');
+  const p = ME.p;
+  $('btnContinue').classList.toggle('hidden', !(p && (p.r > 0 || p.ks > 0 || p.t > 0)));
+});
+$('btnOut').addEventListener('click', () => {
+  Sound.click();
+  Net.stuOut();
+  ME.id = null; ME.p = null; ME.n = 0; ME.best = null;
+  $('whoTag').classList.add('hidden');
+  $('titleBtns').classList.add('hidden');
+  $('loginCard').classList.remove('hidden');
+  $('btnTeacher').classList.remove('hidden');
+  $('inPin').value = '';
+  setLoginMode(false);
+});
+
+// ---- 선생님 화면 ----
+let tStop = null, tData = { u: {}, p: {} }, tArm = null;
+function openTeacher() {
+  Sound.unlock();
+  $('inPin').value = ''; $('inT1').value = '';
+  showScreen('teacher');
+  game.state = 'teacher';
+  const s1 = Net.watch('d5/u', (v) => { tData.u = v; drawTeacher(); });
+  const s2 = Net.watch('d5/p', (v) => { tData.p = v; drawTeacher(); });
+  tStop = () => { s1(); s2(); };
+}
+function drawTeacher() {
+  const ids = [...new Set([...Object.keys(tData.u), ...Object.keys(tData.p)])];
+  ids.sort((a, b) => { const [ac, an] = a.split('_').map(Number), [bc, bn] = b.split('_').map(Number); return ac - bc || an - bn; });
+  const cnt = (m) => unbits(m).reduce((x, y) => x + y, 0);
+  $('tList').innerHTML = ids.map((id) => {
+    const p = tData.p[id] || {};
+    const [c, n] = id.split('_');
+    const now = p.t > 0 || p.r > 0 ? `${(p.r | 0) + 1}마을` : '-';
+    const best = p.b ? `${fmtTime(p.b.t)} · ✖${p.b.w}` : '-';
+    return `<div class="trow td" data-id="${id}"><span>${c}-${n}</span><span>${now}</span><span>${cnt(p.ks)}</span><span>${cnt(p.st)}</span><span>${p.w | 0}</span><span>${fmtTime(p.t || 0)}</span><span>${best}</span><span>${p.n | 0}</span>
+      <span class="tb"><button class="btn" data-act="pin">비밀번호 초기화</button><button class="btn warn" data-act="del">지우기</button></span></div>`;
+  }).join('') || '<div class="trow"><span>아직 들어온 학생이 없어요</span></div>';
+  $('tList').querySelectorAll('button[data-act]').forEach((b) => b.addEventListener('click', async () => {
+    const id = b.closest('.trow').dataset.id, act = b.dataset.act, key = act + id;
+    if (tArm !== key) { tArm = key; b.textContent = '한 번 더'; setTimeout(() => { if (tArm === key) { tArm = null; drawTeacher(); } }, 3000); return; }
+    tArm = null;
+    try { if (act === 'pin') await Net.resetPin(id); else await Net.delStu(id); Sound.unlock(); } catch (e) { Sound.locked(); }
+  }));
+}
+$('btnTOut').addEventListener('click', () => {
+  Sound.click();
+  if (tStop) tStop();
+  Net.teacherOut();
+  showScreen('title');
+  game.state = 'title';
+  setLoginMode(false);
+  if (location.hash === '#teacher') history.replaceState(null, '', location.pathname + location.search);
+});
+
+showScreen('title');
+if (ONLINE) {
+  $('titleBtns').classList.add('hidden');
+  $('loginCard').classList.remove('hidden');
+  $('btnTeacher').classList.remove('hidden');
+  if (location.hash === '#teacher') setLoginMode(true);
+} else if (loadSave()) $('btnContinue').classList.remove('hidden');
+requestAnimationFrame(loop);
+
+// 선생님 점검용: 주소 끝에 ?debug → 물건 자리 표시, 콘솔에서 __dbg 사용
+if (DEBUG) {
+  window.__dbg = {
+    game, ROOMS, startRoom, frame, openCloset, showHint, escapeRoom, closePop, chooseAnswer, newGame, startIntro, endIntro,
+    get quiz() { return quiz; }, get popKind() { return popKind; },
+    click(id) { const s = curView().spots.find((k) => k.id === id); const el = document.querySelector(`.spot[data-id="${id}"]`); s.click(api(el)); },
+    playScenes, get scene() { return scene; }, views, curView,
+    bag(id) { useBagItem(id, document.querySelector(`#bag .slot[data-id="${id}"]`)); },
+    correctIndex() { return quiz ? quiz.order.indexOf(quiz.q.answer - 1) : -1; },
+  };
+}

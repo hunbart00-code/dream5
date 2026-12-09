@@ -1,0 +1,123 @@
+// =============================================================
+//  net.js — Firebase 실시간 DB 연결 (반·번호·비밀번호 로그인, 진행 저장, 순위, 선생님)
+//  FB_CFG.apiKey를 비우면 서버 없이 그 크롬북 안에만 저장됩니다.
+// =============================================================
+export const FB_CFG = {
+  apiKey: 'AIzaSyCmFoCitZugL-fzMUGCUPhVOBQAEJGq9ps',
+  authDomain: 'dream5-escape-2c648.firebaseapp.com',
+  databaseURL: 'https://dream5-escape-default-rtdb.asia-southeast1.firebasedatabase.app',
+  projectId: 'dream5-escape',
+  storageBucket: 'dream5-escape.firebasestorage.app',
+  messagingSenderId: '642797618542',
+  appId: '1:642797618542:web:443f065635e77684806d7f',
+};
+export const ONLINE = !!FB_CFG.apiKey && location.protocol !== 'file:' && !/[?&]local=1/.test(location.search);
+
+export const Net = (() => {
+  const base = 'https://www.gstatic.com/firebasejs/10.12.2/';
+  let c = null, connecting = null;
+  async function connect(wait) {
+    if (c) return c;
+    if (!ONLINE) return null;
+    if (!connecting) {
+      connecting = (async () => {
+        const [a, u, d] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-database.js')]);
+        const app = a.getApps().length ? a.getApp() : a.initializeApp(FB_CFG);
+        const auth = u.getAuth(app);
+        if (auth.authStateReady) await auth.authStateReady();
+        if (!auth.currentUser) await u.signInAnonymously(auth);
+        c = { uid: auth.currentUser.uid, db: d.getDatabase(app), d };
+        return c;
+      })().catch((e) => { console.warn('연결 실패', e); return null; }).finally(() => { connecting = null; });
+    }
+    const p = connecting;
+    return (await Promise.race([p, new Promise((r) => setTimeout(() => r(null), wait || 9000))])) || c;
+  }
+  async function sha(t) {
+    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
+    return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+  }
+  const R = (p) => (p ? c.d.ref(c.db, p) : c.d.ref(c.db));
+
+  async function stuLogin(cls, no, pin) {
+    const k = await connect();
+    if (!k) return { err: 'net' };
+    const id = cls + '_' + no;
+    const h = await sha('d5:' + id + ':' + pin);
+    try {
+      const ex = (await k.d.get(R('d5/u/' + id))).exists();
+      if (!ex) {
+        const up = {};
+        up['d5/u/' + id] = true;
+        up['d5/k/' + id + '/' + h] = true;
+        up['d5/c/' + k.uid] = { id, h };
+        await k.d.update(R(''), up);
+      } else {
+        try { await k.d.set(R('d5/c/' + k.uid), { id, h }); } catch (e) { return { err: 'pin' }; }
+      }
+      k.d.remove(R('d5/tc/' + k.uid)).catch(() => {});
+      const p = (await k.d.get(R('d5/p/' + id))).val();
+      return { ok: true, id, p, isNew: !ex };
+    } catch (e) { console.warn(e); return { err: 'net' }; }
+  }
+  async function stuOut() { if (c) try { await c.d.remove(R('d5/c/' + c.uid)); } catch (e) { /* 무시 */ } }
+
+  async function teacherState() {
+    const k = await connect();
+    if (!k) return { err: 'net' };
+    try { return { ok: true, set: (await k.d.get(R('d5/ts'))).exists() }; } catch (e) { return { err: 'net' }; }
+  }
+  async function teacherSet(pin) {
+    const k = await connect();
+    if (!k) return { err: 'net' };
+    const h = await sha('d5:teacher:' + pin);
+    try {
+      const up = {};
+      up['d5/ts'] = true;
+      up['d5/tk/' + h] = true;
+      up['d5/tc/' + k.uid] = { h };
+      await k.d.update(R(''), up);
+      return { ok: true };
+    } catch (e) { return { err: 'taken' }; }
+  }
+  async function teacherLogin(pin) {
+    const k = await connect();
+    if (!k) return { err: 'net' };
+    const h = await sha('d5:teacher:' + pin);
+    try { await k.d.set(R('d5/tc/' + k.uid), { h }); return { ok: true }; } catch (e) { return { err: 'pin' }; }
+  }
+  async function teacherOut() { if (c) try { await c.d.remove(R('d5/tc/' + c.uid)); } catch (e) { /* 무시 */ } }
+
+  function watch(path, cb) {
+    let un = null, stop = false;
+    connect().then((k) => { if (!k || stop) return; un = k.d.onValue(R(path), (s) => cb(s.val() || {}), (e) => console.warn(e)); });
+    return () => { stop = true; if (un) un(); };
+  }
+  async function resetPin(id) { const up = {}; up['d5/u/' + id] = null; up['d5/k/' + id] = null; await c.d.update(R(''), up); }
+  async function delStu(id) { const up = {}; up['d5/u/' + id] = null; up['d5/k/' + id] = null; up['d5/p/' + id] = null; await c.d.update(R(''), up); }
+
+  // 진행 저장 (최고 기록 b는 서버 값과 비교해 더 좋은 쪽을 남김)
+  const better = (a, b) => (!a ? b : !b ? a : (b.t < a.t || (b.t === a.t && b.w < a.w)) ? b : a);
+  async function push(id, loc) {
+    const k = await connect();
+    if (!k) return null;
+    try {
+      let out = null;
+      await k.d.runTransaction(R('d5/p/' + id), (cur) => {
+        out = Object.assign({}, loc);
+        const b = better(cur && cur.b, loc.b);
+        if (b) out.b = b; else delete out.b;
+        out.n = Math.max((cur && cur.n) || 0, loc.n || 0);
+        out.at = k.d.serverTimestamp();
+        return out;
+      });
+      return out;
+    } catch (e) { console.warn(e); return null; }
+  }
+  async function all() {
+    const k = await connect();
+    if (!k) return null;
+    try { return (await k.d.get(R('d5/p'))).val() || {}; } catch (e) { return null; }
+  }
+  return { connect, stuLogin, stuOut, teacherState, teacherSet, teacherLogin, teacherOut, watch, resetPin, delStu, push, all };
+})();

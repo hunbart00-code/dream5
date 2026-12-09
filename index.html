@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>꿈속의 5마을 탈출왕</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+  </script>
+</head>
+<body>
+  <!-- 배경 (처음 화면·엔딩) -->
+  <div id="bg"></div>
+
+  <!-- 오프닝 그림 (창 전체를 덮음) -->
+  <div id="introBg"><div id="introPicA" class="pic"></div><div id="introPicB" class="pic"></div></div>
+
+  <!-- 1280×720 화면을 창 크기에 맞춰 늘리고 줄임 -->
+  <div id="stage">
+
+    <!-- 처음 화면 -->
+    <section id="title" class="screen on">
+      <div id="logo" class="card">
+        <div class="logo-sub">꿈속의</div>
+        <div class="logo-main">5마을 탈출왕</div>
+      </div>
+      <button id="btnTeacher" class="btn hidden">선생님</button>
+      <div id="loginCard" class="card hidden">
+        <div id="rowStu" class="lrow">
+          <span class="ll">반</span><input id="inCls" class="lin" inputmode="numeric" maxlength="2" autocomplete="off">
+          <span class="ll">번호</span><input id="inNo" class="lin" inputmode="numeric" maxlength="2" autocomplete="off">
+        </div>
+        <div id="rowT1" class="lrow hidden">
+          <span class="ll">비밀번호</span><input id="inT1" class="lin pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off">
+        </div>
+        <div class="lrow">
+          <span id="pinL" class="ll">비밀번호</span><input id="inPin" class="lin pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+        </div>
+        <div class="btns"><button id="btnLogin" class="btn big">들어가기</button></div>
+        <div id="lMsg"></div>
+      </div>
+      <div id="whoTag" class="cap hidden"><span id="whoTxt"></span><button id="btnOut" class="btn x">↩</button></div>
+      <div id="titleBtns" class="btns">
+        <button id="btnStart" class="btn big">시작하기</button>
+        <button id="btnContinue" class="btn big alt hidden">이어하기</button>
+      </div>
+    </section>
+
+    <!-- 선생님 화면 -->
+    <section id="teacher" class="screen">
+      <div id="tCard" class="card">
+        <div id="tHead">
+          <div id="tTitle">탈출왕 진행 상황</div>
+          <button id="btnTOut" class="btn">나가기</button>
+        </div>
+        <div id="tCols" class="trow th"><span>번호</span><span>지금</span><span>열쇠</span><span>별</span><span>틀림</span><span>시간</span><span>최고 기록</span><span>완주</span><span></span></div>
+        <div id="tList"></div>
+      </div>
+    </section>
+
+    <!-- 인트로 컷신 -->
+    <section id="intro" class="screen">
+      <div id="introName" class="cap hidden"><span id="introNameTxt">나루</span></div>
+      <div id="introSay" class="say">
+        <span id="introTxt"></span>
+        <i id="introNext" class="hidden">▼</i>
+      </div>
+      <button id="btnSkip" class="btn">건너뛰기 ▶▶</button>
+    </section>
+
+    <!-- 방탈출 화면 -->
+    <section id="play" class="screen">
+      <div id="topRoom" class="panel"><span id="rNum" class="chip">1마을</span><span id="rName">구름 다락방</span></div>
+      <div id="topTime" class="panel"><span class="clock">⏱</span><span id="timeTxt">00:00</span></div>
+      <div id="topStats" class="panel">
+        <div id="keySlots"></div>
+        <span class="stat star">★ <b id="starTxt">0</b>/5</span>
+        <span class="stat bad">✖ <b id="wrongTxt">0</b></span>
+      </div>
+      <div id="topBtns" class="btns">
+        <button id="btnCloset" class="btn icon">👒</button>
+        <button id="btnSound" class="btn icon">🔊</button>
+      </div>
+      <div id="room">
+        <img id="roomImg" alt="">
+        <div id="dim"></div>
+        <div id="darks"></div>
+        <div id="spots"></div>
+        <button id="navL" class="nav hidden">◀</button>
+        <button id="navR" class="nav hidden">▶</button>
+      </div>
+      <div id="side" class="panel">
+        <div id="avatarBox"></div>
+        <div id="bag"></div>
+      </div>
+      <div id="msg" class="cap"><span id="msgTxt"></span></div>
+    </section>
+
+    <!-- 팝업 (쪽지·퀴즈·자물쇠·순서 퍼즐·옷장) -->
+    <section id="popup" class="screen">
+      <div id="pop" class="card">
+        <button id="popX" class="btn x">✖</button>
+        <div id="popHead"><span id="popTitle" class="chip">쪽지</span><span id="popDots"></span></div>
+        <div id="popBody"></div>
+      </div>
+    </section>
+
+    <!-- 엔딩 -->
+    <section id="ending" class="screen">
+      <div id="endCard" class="card">
+        <div id="endTrophy">🏆</div>
+        <div id="endTitle">5마을 탈출왕</div>
+        <div id="endLine" class="cap">번쩍! 6교시 종소리에 잠이 깼다.</div>
+        <div id="endStats">
+          <div class="tile erow"><span>⏱ 걸린 시간</span><b id="endTime">00:00</b></div>
+          <div class="tile erow"><span>✖ 틀린 문제</span><b id="endWrong">0개</b></div>
+          <div class="tile erow"><span>★ 비밀의 황금 별</span><b id="endStars">0 / 5</b></div>
+          <div id="endRankRow" class="tile erow hidden"><span>🏅 우리 반 순위</span><b id="endRank">-</b></div>
+        </div>
+        <div class="btns"><button id="btnAgain" class="btn big">처음부터</button></div>
+      </div>
+      <div id="endAvatar"></div>
+    </section>
+  </div>
+
+  <canvas id="fxAll"></canvas>
+  <div id="fade"></div>
+  <div id="rotate">📱↻</div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
