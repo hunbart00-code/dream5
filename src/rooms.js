@@ -35,16 +35,16 @@ const R7B = { door: [5, 35, 9.5, 51], mummy: [23.5, 36, 10.5, 42], laser: [41.5,
 const R8A = { booth: [4.5, 36, 17.5, 46], fountain: [23, 50, 17, 25], board: [42.5, 42, 14.5, 28], bench: [39, 75, 22, 20], shop: [61, 43, 15.5, 32], gate: [79, 30, 19, 50], moon: [29.5, 9, 8.5, 15] };
 const R8B = { gate: [9, 62, 9, 21], cave: [18, 39, 26, 40], photo: [44.5, 69, 10.5, 27], hut: [62.5, 39, 27, 40], tree: [76, 2, 22, 36], bucket: [73, 81, 9.5, 15] };
 const R7_TOK = ['R', 'B', 'Y', 'P'];
-const R8_TOK = ['🦁', '🐘', '🦒', '🐧'];
+const R8_TOK = ['🦁', '🐘', '🦒', '🐧', '🐼'];
 const ANIMALS = ['🦁', '🐘', '🦒', '🐧', '🐒', '🦓', '🐻', '🐼'];
 const R9A = { window: [5, 10, 9.5, 40], piano: [3, 52, 19, 38], board: [24, 30, 24, 26], desk: [29.5, 58, 18.5, 27], box: [51, 54, 16, 28], shelf: [68.5, 34, 15, 44], door: [86.5, 28, 9.5, 58] };
 const R9B = { door: [4, 27, 10, 55], mirror: [23, 34, 12, 38], lockers: [39.5, 38, 21, 42], trash: [62, 64, 6, 15], portrait: [70, 35, 8, 18], stairs: [79, 16, 16.5, 72] };
 const R10A = { snack: [2, 40, 22, 45], hats: [26, 42, 19, 38], gacha: [46, 51, 8, 28], lantern: [52.5, 81, 8.5, 15], shoes: [57, 41, 19, 40], gate: [79.5, 37, 17.5, 45] };
 const R10B = { stairs: [2, 30, 16, 55], cauldron: [23.5, 50, 14, 30], witch: [40, 34, 20, 54], shelf: [63.5, 34, 15.5, 44], window: [84, 31, 11.5, 34] };
 const SPOOKY = ['👻', '🦇', '🕯️', '🎃', '🕸️', '🌙', '⭐', '🔔'];
-const R9_TOK = ['🦇', '🎃', '🌙', '🔔'];
+const R9_TOK = ['🦇', '🎃', '🌙', '🔔', '⭐'];
 const FOODS = ['🍡', '🌭', '🍙', '🧃', '🍢', '🍩', '🍦', '🍿'];
-const R10_TOK = ['🍡', '🌭', '🍙', '🧃'];
+const R10_TOK = ['🍡', '🌭', '🍙', '🧃', '🍿'];
 
 
 
@@ -651,6 +651,7 @@ export const ROOMS = [
     id: 'castle',
     village: 5,
     name: '무지개 성',
+    bossNeed: 4,
     code: '솔미도미',
     codeType: 'note',
     tokens: R5_TOK,
@@ -856,14 +857,14 @@ export const ROOMS = [
       },
     ],
     notes: {
-      claim: { kind: 'tags', tags: [{ c: '#b197fc', t: '⚡' }, { c: '#ff8fab', t: '⭐' }, { c: '#63e6be', t: '🔔' }] },
+      claim: { kind: 'tags', tags: [{ c: '#b197fc', t: '⚡' }, { c: '#ff8fab', t: '⭐' }, { c: '#63e6be', t: '🔔' }, { c: '#ffa94d', t: '🎈' }] },
     },
     puzzles: {
       match: {
         title: '여권 심사대', kind: 'match',
-        left: [{ face: '🐼', say: "I'm from China." }, { face: '🦜', say: "I'm from Brazil." }, { face: '🐻', say: "I'm from Canada." }, { face: '🐓', say: "I'm from France." }],
-        right: [{ flag: 'FR' }, { flag: 'CN' }, { flag: 'CA' }, { flag: 'BR' }],
-        answer: [1, 3, 2, 0],
+        left: [{ face: '🐼', say: "I'm from China." }, { face: '🦜', say: "I'm from Brazil." }, { face: '🐻', say: "I'm from Canada." }, { face: '🐓', say: "I'm from France." }, { face: '🦊', say: "I'm from Japan." }],
+        right: [{ flag: 'FR' }, { flag: 'JP' }, { flag: 'CN' }, { flag: 'CA' }, { flag: 'BR' }],
+        answer: [2, 4, 3, 0, 1],
       },
       belt: {
         title: '수하물 벨트', kind: 'belt',
@@ -871,7 +872,7 @@ export const ROOMS = [
           { c: '#ff8fab', t: '⭐' }, { c: '#7cc6fe', t: '🌙' }, { c: '#8ce99a', t: '❤️' }, { c: '#ffd43b', t: '🍀' },
           { c: '#b197fc', t: '⚡' }, { c: '#ffa94d', t: '🎈' }, { c: '#63e6be', t: '🔔' }, { c: '#ff6b6b', t: '🌸' },
         ],
-        answer: [4, 0, 6],
+        answer: [4, 0, 6, 5],
       },
       words: {
         title: '탑승구', kind: 'words', face: '🐧', ask: 'Where are you from?',
@@ -965,7 +966,7 @@ export const ROOMS = [
       },
     ],
     puzzles: {
-      labels: { title: '전시실', kind: 'labels', items: [{ e: '🧦', w: 'socks' }, { e: '👓', w: 'glasses' }, { e: '✂️', w: 'scissors' }, { e: '🧤', w: 'gloves' }] },
+      labels: { title: '전시실', kind: 'labels', items: [{ e: '🧦', w: 'socks' }, { e: '👓', w: 'glasses' }, { e: '✂️', w: 'scissors' }, { e: '🧤', w: 'gloves' }, { e: '👖', w: 'pants' }] },
       shadow: {
         title: '그림자 진열장', kind: 'shadow', ask: 'What are these?',
         rounds: [
@@ -973,9 +974,10 @@ export const ROOMS = [
           { e: '👓', opts: ["They're glasses.", "They're pants.", "They're boots.", "It's a pen."], a: 0 },
           { e: '🥢', opts: ["They're chopsticks.", "They're scissors.", "They're socks.", "It's a spoon."], a: 0 },
           { e: '👟', opts: ["They're shoes.", "They're gloves.", "They're glasses.", "It's a hat."], a: 0 },
+          { e: '🧦', opts: ["They're socks.", "They're shoes.", "They're scissors.", "It's a bag."], a: 0 },
         ],
       },
-      laser: { title: '레이저 복도', kind: 'laser', beams: [{ p: 1600, on: 800, o: 0 }, { p: 1300, on: 700, o: 400 }, { p: 1800, on: 1000, o: 900 }, { p: 1100, on: 550, o: 200 }] },
+      laser: { title: '레이저 복도', kind: 'laser', beams: [{ p: 1600, on: 800, o: 0 }, { p: 1300, on: 700, o: 400 }, { p: 1800, on: 1000, o: 900 }, { p: 1100, on: 550, o: 200 }, { p: 1500, on: 850, o: 600 }] },
     },
     hints: (g) => {
       if (!g.flag('labels')) return '받침대 물건에 영어 이름표를 붙여 줘!';
@@ -994,7 +996,7 @@ export const ROOMS = [
     id: 'zoo',
     village: 8,
     name: '한밤의 동물원',
-    code: '🦁🐘🦒🐧',
+    code: '🦁🐘🦒🐧🐼',
     codeType: 'symbol',
     tokens: R8_TOK,
     items: {
@@ -1002,6 +1004,7 @@ export const ROOMS = [
       q2: { icon: '📜', name: '쪽지 2', quiz: 1 },
       q3: { icon: '📜', name: '쪽지 3', quiz: 2 },
       q4: { icon: '📜', name: '쪽지 4', quiz: 3 },
+      q5: { icon: '🧩', name: '쪽지 조각', reveal: 4 },
       ticket: { icon: '🎟️', name: '입장권' },
       torch: { icon: '🔦', name: '손전등' },
       camera: { icon: '📷', name: '사진기' },
@@ -1049,6 +1052,7 @@ export const ROOMS = [
           {
             id: 'photo', rect: R8B.photo,
             click: (g) => {
+              if (g.flag('snap') && !g.flag('saw')) { g.set('saw'); return g.say('찍은 사진을 다시 보니… 큰 나무 둥지에서 뭔가 반짝인다!', 'click'); }
               if (g.flag('snap')) return g.fun(['사진 찍는 곳이다.', '삼각대 앞에서 브이! 찰칵!', { e: '🦒', t: '사진 뒤로 기린이 목을 쭉 빼고 같이 찍혔다!' }]);
               if (!g.has('camera')) return g.locked('삼각대만 있고 사진기가 없다.');
               g.puzzle('snap', () => { g.take('camera'); g.set('snap'); g.sound('ding'); g.give('q4', '사진을 다 찍었다! 사진기 필름 칸에서 쪽지가 나왔다.'); });
@@ -1058,7 +1062,7 @@ export const ROOMS = [
             id: 'hut', rect: R8B.hut,
             click: (g) => g.openLock({ title: '사육사 오두막', chars: ANIMALS, code: R8_TOK, onOpen: () => { g.sound('creak'); g.escape(); } }),
           },
-          { id: 'tree', rect: R8B.tree, click: (g) => g.star('나뭇가지 부엉이 둥지에 황금 별이 있었다!', ['커다란 나무다.', '나뭇가지가 바람에 흔들흔들.', { e: '🦉', t: '부엉이가 고개를 360도 빙글! 나도 해 볼까… 아야.' }]) },
+          { id: 'tree', rect: R8B.tree, click: (g) => (g.flag('saw') && !g.got('q5') ? g.give('q5', '둥지 속에 찢어진 쪽지 조각이 있다!') : g.star('나뭇가지 부엉이 둥지에 황금 별이 있었다!', ['커다란 나무다.', '나뭇가지가 바람에 흔들흔들.', { e: '🦉', t: '부엉이가 고개를 360도 빙글! 나도 해 볼까… 아야.' }])) },
           { id: 'bucket', rect: R8B.bucket, fun: ['먹이 양동이다.', '바나나, 사과, 당근이 가득하다. 먹이 주면 안 되는데…', { e: '🍌', t: '양동이에서 바나나가 혼자 껍질을 벗었다!?' }] },
         ],
       },
@@ -1066,14 +1070,14 @@ export const ROOMS = [
     puzzles: {
       signs: {
         title: '동물원 안내판', kind: 'signs',
-        items: [{ e: '📷', q: 'Can I take pictures?', ok: true }, { e: '🍌', q: 'Can I feed the animals?', ok: false }, { e: '✋', q: 'Can I touch the animals?', ok: false }, { e: '🪑', q: 'Can I sit here?', ok: true }],
+        items: [{ e: '📷', q: 'Can I take pictures?', ok: true }, { e: '🍌', q: 'Can I feed the animals?', ok: false }, { e: '✋', q: 'Can I touch the animals?', ok: false }, { e: '🪑', q: 'Can I sit here?', ok: true }, { e: '🍦', q: 'Can I eat ice cream?', ok: true }, { e: '📢', q: 'Can I shout?', ok: false }],
       },
       torch: {
         title: '어두운 우리', kind: 'torch',
         props: [{ e: '🌳', x: 4, y: 20, s: 110 }, { e: '🌿', x: 30, y: 58, s: 80 }, { e: '🪨', x: 55, y: 62, s: 70 }, { e: '🌳', x: 78, y: 14, s: 120 }, { e: '🌿', x: 86, y: 64, s: 80 }],
-        animals: [{ e: '🦉', x: 12, y: 16 }, { e: '🦔', x: 36, y: 68 }, { e: '🦇', x: 60, y: 10 }, { e: '🐿️', x: 84, y: 46 }],
+        animals: [{ e: '🦉', x: 12, y: 16 }, { e: '🦔', x: 36, y: 68 }, { e: '🦇', x: 60, y: 10 }, { e: '🐿️', x: 84, y: 46 }, { e: '🐍', x: 46, y: 34 }],
       },
-      snap: { title: '사진 찍는 곳', kind: 'snap', need: ['🦒', '🐘', '🦓'], no: ['🦉'], sign: '🦉🚫📷' },
+      snap: { title: '사진 찍는 곳', kind: 'snap', need: ['🦒', '🐘', '🦓', '🦁'], no: ['🦉', '🦔'], sign: '🦉🦔🚫📷' },
     },
     hints: (g) => {
       if (!g.flag('signs')) return '안내판 그림을 보고 Yes, No로 대답해 봐!';
@@ -1084,6 +1088,7 @@ export const ROOMS = [
       if (!g.flag('torchok')) return '손전등으로 깜깜한 우리를 비춰 봐!';
       if (!g.flag('snap')) return '자는 부엉이는 찍으면 안 돼!';
       if (!g.quizDone(4)) return '가방 속 쪽지를 눌러 봐!';
+      if (!g.got('q5')) return '찍은 사진을 다시 봐!';
       return '쪽지 동물 순서대로 오두막 자물쇠를!';
     },
   },
@@ -1094,7 +1099,7 @@ export const ROOMS = [
     id: 'ghostschool',
     village: 9,
     name: '유령 학교',
-    code: '🦇🎃🌙🔔',
+    code: '🦇🎃🌙🔔⭐',
     codeType: 'symbol',
     tokens: R9_TOK,
     items: {
@@ -1102,6 +1107,7 @@ export const ROOMS = [
       q2: { icon: '📜', name: '쪽지 2', quiz: 1 },
       q3: { icon: '📜', name: '쪽지 3', quiz: 2 },
       q4: { icon: '📜', name: '쪽지 4', quiz: 3 },
+      q5: { icon: '🧩', name: '쪽지 조각', reveal: 4 },
       hallkey: { icon: '🗝️', name: '복도 열쇠' },
       bellkey: { icon: '🔑', name: '종탑 열쇠' },
     },
@@ -1152,7 +1158,13 @@ export const ROOMS = [
             },
           },
           { id: 'trash', rect: R9B.trash, click: (g) => g.once('trash', () => g.give('q4', '쓰레기통 속 구겨진 종이가 쪽지였다!'), ['복도 쓰레기통이다.', '종이 뭉치를 농구공처럼 던졌다. 골인!', { e: '🐀', t: '쓰레기통에서 생쥐가 고개를 쏙! "여긴 내 집이야!"' }]) },
-          { id: 'portrait', rect: R9B.portrait, fun: ['콧수염 교장 선생님 초상화다.', '눈이 나를 따라오는 것 같다…', { e: '🥸', t: '초상화 콧수염이 꿈틀꿈틀 춤을 췄다!' }] },
+          {
+            id: 'portrait', rect: R9B.portrait,
+            click: (g) => {
+              if (g.flag('spell') && !g.got('q5')) return g.give('q5', '거울에 비쳤던 초상화 액자 뒤에 쪽지 조각이 끼어 있다!');
+              g.fun(['콧수염 교장 선생님 초상화다.', '눈이 나를 따라오는 것 같다…', { e: '🥸', t: '초상화 콧수염이 꿈틀꿈틀 춤을 췄다!' }]);
+            },
+          },
           {
             id: 'stairs', rect: R9B.stairs,
             click: (g) => {
@@ -1167,14 +1179,14 @@ export const ROOMS = [
     puzzles: {
       owner: {
         title: '분실물 상자', kind: 'owner',
-        items: [{ e: '🖊️' }, { e: '🧢' }, { e: '🎒' }],
-        names: ['Tom', 'Amy', 'Mina'], faces: ['👻', '👻', '👻'],
-        clues: ["The cap is Tom's.", "The pen isn't Amy's."],
-        answer: [2, 0, 1],
+        items: [{ e: '🖊️' }, { e: '🧢' }, { e: '🎒' }, { e: '📕' }],
+        names: ['Tom', 'Amy', 'Mina', 'Jack'], faces: ['👻', '👻', '👻', '👻'],
+        clues: ["The cap is Tom's.", "The pen isn't Amy's.", "The pen isn't Jack's.", "The bag isn't Jack's."],
+        answer: [2, 0, 1, 3],
       },
       spell: {
         title: '거울 속 유령 글자', kind: 'spell',
-        rounds: [{ pic: '🖊️', word: 'PEN', extra: 'TAO' }, { pic: '🧢', word: 'CAP', extra: 'OEB' }, { pic: '🎒', word: 'BAG', extra: 'DPE' }],
+        rounds: [{ pic: '🖊️', word: 'PEN', extra: 'TAO' }, { pic: '🧢', word: 'CAP', extra: 'OEB' }, { pic: '🎒', word: 'BAG', extra: 'DPE' }, { pic: '📕', word: 'BOOK', extra: 'ADLE' }],
       },
     },
     hints: (g) => {
@@ -1183,6 +1195,7 @@ export const ROOMS = [
       if (!g.flag('spell')) return '거울 속 유령 글자를 그림 이름 순서대로 잡아!';
       if (!g.got('q2') || !g.got('q4')) return '선생님 책상이랑 쓰레기통도 살펴봐!';
       if (!g.quizDone(4)) return '가방 속 쪽지를 눌러 봐!';
+      if (!g.got('q5')) return '교장 선생님 초상화가 수상해!';
       if (!g.flag('locker')) return '다이얼을 돌려 쪽지 그림이 빨간 바늘에 올 때 딸깍!';
       return '종탑 열쇠로 계단 문을!';
     },
@@ -1194,7 +1207,7 @@ export const ROOMS = [
     id: 'market',
     village: 10,
     name: '뒤죽박죽 야시장',
-    code: '🍡🌭🍙🧃',
+    code: '🍡🌭🍙🧃🍿',
     codeType: 'symbol',
     tokens: R10_TOK,
     music: 'v5',
@@ -1202,7 +1215,8 @@ export const ROOMS = [
     bossPic: 'witch',
     bossSfx: 'witch',
     bossFinale: 'memory',
-    bossPairs: [{ e: '🧢', w: 'cap' }, { e: '🧦', w: 'socks' }, { e: '👟', w: 'shoes' }, { e: '🎒', w: 'bag' }, { e: '🖊️', w: 'pen' }, { e: '👓', w: 'glasses' }],
+    bossNeed: 5,
+    bossPairs: [{ e: '🧢', w: 'cap' }, { e: '🧦', w: 'socks' }, { e: '👟', w: 'shoes' }, { e: '🎒', w: 'bag' }, { e: '🖊️', w: 'pen' }, { e: '👓', w: 'glasses' }, { e: '👖', w: 'pants' }, { e: '🧤', w: 'gloves' }],
     bossFinaleText: '"꺄하하! 이번엔 카드를 뒤죽박죽!"',
     bossWinText: '마녀가 국자를 툭 떨어뜨리고 털썩 주저앉았다!',
     items: {
@@ -1210,6 +1224,7 @@ export const ROOMS = [
       q2: { icon: '📜', name: '쪽지 2', quiz: 1 },
       q3: { icon: '📜', name: '쪽지 3', quiz: 2 },
       q4: { icon: '📜', name: '쪽지 4', quiz: 3 },
+      q5: { icon: '🧩', name: '쪽지 조각', reveal: 4 },
       wallet: { icon: '👛', name: '동전 지갑' },
     },
     views: [
@@ -1225,7 +1240,7 @@ export const ROOMS = [
             },
           },
           { id: 'hats', rect: R10A.hats, click: (g) => g.once('hats', () => g.give('q2', '모자 가게 생선 모자 속에 쪽지가 있다!'), ['모자 가게인데 생선이 진열돼 있다…', '생선을 머리에 써 봤다. 비린내!', { e: '🐟', t: '생선 모자가 파닥파닥! 머리 위에서 춤을 춘다!' }]) },
-          { id: 'gacha', rect: R10A.gacha, click: (g) => g.once('gacha', () => { g.sound('gumball'); g.give('q3', '드르륵! 뽑기 캡슐 속에 쪽지가 들어 있다!'); }, ['알록달록 뽑기 기계다.', '손잡이를 돌렸다. …빈 캡슐이다.', { e: '🦖', t: '캡슐에서 미니 공룡이 튀어나와 "어흥(작게)" 했다!' }]) },
+          { id: 'gacha', rect: R10A.gacha, click: (g) => (g.got('q3') && g.flag('paid') && !g.got('q5') ? (g.sound('gumball'), g.give('q5', '남은 동전으로 한 번 더! 캡슐 속에 쪽지 조각이 들어 있다!')) : g.once('gacha', () => { g.sound('gumball'); g.give('q3', '드르륵! 뽑기 캡슐 속에 쪽지가 들어 있다!'); }, ['알록달록 뽑기 기계다.', '손잡이를 돌렸다. …빈 캡슐이다.', { e: '🦖', t: '캡슐에서 미니 공룡이 튀어나와 "어흥(작게)" 했다!' }])) },
           { id: 'lantern', rect: R10A.lantern, click: (g) => g.once('lantern', () => g.give('wallet', '등불 상자 밑에 동전 지갑이 떨어져 있다!'), ['나무 상자 위 등불이다.', '등불에 손을 대니 따뜻하다.', { e: '🏮', t: '등불이 둥실 떠오르더니 하늘로 날아갔다! 잘 가~' }]) },
           { id: 'shoes', rect: R10A.shoes, click: (g) => g.once('shoes', () => g.give('q4', '신발 가게 케이크 상자 밑에 쪽지가 있다!'), ['신발 가게인데 케이크가 진열돼 있다…', '케이크를 신어 볼까…? 아니다.', { e: '🎂', t: '케이크 신발을 신고 한 발짝! 크림이 철퍽!' }]) },
           {
@@ -1255,7 +1270,7 @@ export const ROOMS = [
     puzzles: {
       coins: {
         title: '간식 포장마차', kind: 'coins', who: '🦝',
-        rounds: [{ e: '🍡', say: "It's seven hundred won.", price: 700 }, { e: '🧃', say: "It's five hundred fifty won.", price: 550 }, { e: '🌭', say: "It's nine hundred won.", price: 900 }],
+        rounds: [{ e: '🍡', say: "It's seven hundred won.", price: 700 }, { e: '🧃', say: "It's five hundred fifty won.", price: 550 }, { e: '🌭', say: "It's nine hundred won.", price: 900 }, { e: '🍙', say: "It's eight hundred fifty won.", price: 850 }],
       },
     },
     hints: (g) => {
@@ -1263,6 +1278,7 @@ export const ROOMS = [
       if (!g.flag('paid')) return '너구리 사장님이 말하는 값만큼 동전을!';
       if (!g.got('q2') || !g.got('q3') || !g.got('q4')) return '모자 가게, 뽑기 기계, 신발 가게도 살펴봐!';
       if (!g.quizDone(4)) return '가방 속 쪽지를 눌러 봐!';
+      if (!g.got('q5')) return '남은 동전으로 뽑기를 한 번 더!';
       if (!g.flag('gate')) return '쪽지 간식 순서대로 탑 문 자물쇠를!';
       return '마녀를 눌러서 꿈나라를 되찾자!';
     },

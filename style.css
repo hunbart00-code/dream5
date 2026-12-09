@@ -652,8 +652,8 @@ svg.flag { display: inline-block; vertical-align: middle; border-radius: 3px; ov
 .wblk.inline { height: 58px; background: linear-gradient(180deg, #fff3a0, #ffd84d); box-shadow: 0 4px 0 #e0b020; }
 .wblk.used { opacity: 0.25; pointer-events: none; }
 .wbtns { left: 0; top: 322px; width: 712px; height: 90px; }
-.tags-note { gap: 22px; }
-.tagc { position: relative; width: 104px; height: 140px; border-radius: 16px; background: #fffdf2; border: 4px solid var(--c); box-shadow: 0 5px 0 rgba(0, 0, 0, 0.1); display: flex; align-items: center; justify-content: center; }
+.tags-note { gap: 14px; }
+.tagc { position: relative; width: 92px; height: 140px; border-radius: 16px; background: #fffdf2; border: 4px solid var(--c); box-shadow: 0 5px 0 rgba(0, 0, 0, 0.1); display: flex; align-items: center; justify-content: center; }
 .tagc::before { content: ''; position: absolute; left: 50%; top: 10px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 3px var(--c); }
 .tagc b { position: absolute; left: 8px; bottom: 6px; font-size: 20px; font-weight: normal; color: var(--ink2); }
 .tagc span { font-size: 54px; line-height: 1; margin-top: 12px; }
@@ -738,7 +738,7 @@ svg.flag { display: inline-block; vertical-align: middle; border-radius: 3px; ov
 .spop { position: absolute; left: 50%; bottom: -80px; width: 96px; height: 96px; margin-left: -48px; border: none; background: transparent; padding: 0; font-size: 70px; line-height: 96px; cursor: pointer; transition: transform 0.18s ease-out; z-index: 1; }
 .spop.up { transform: translateY(-112px); }
 .sfilm { left: 0; top: 314px; width: 712px; height: 104px; gap: 14px; }
-.ssign { width: 150px; height: 84px; border-radius: 16px; background: #fffdf2; border: 4px solid #ff6b81; font-size: 36px; display: flex; align-items: center; justify-content: center; white-space: nowrap; }
+.ssign { min-width: 150px; padding: 0 12px; flex: 0 0 auto; height: 84px; border-radius: 16px; background: #fffdf2; border: 4px solid #ff6b81; font-size: 36px; display: flex; align-items: center; justify-content: center; white-space: nowrap; }
 .sframe { width: 84px; height: 84px; border-radius: 10px; background: #2b2e47; box-shadow: inset 0 0 0 5px #4a4e72; font-size: 50px; line-height: 84px; text-align: center; font-style: normal; }
 .sframe.full { background: #fffdf2; box-shadow: inset 0 0 0 5px #ffd84d; animation: popin 0.3s ease-out; }
 
@@ -830,3 +830,27 @@ svg.flag { display: inline-block; vertical-align: middle; border-radius: 3px; ov
 
 /* 방 안에 서 있는 인물 그림 (마녀) */
 .spot .spotpic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; pointer-events: none; animation: floaty 2.4s ease-in-out infinite; filter: drop-shadow(0 8px 6px rgba(30, 10, 60, 0.45)); }
+
+/* 뒤쪽 마을에서 커진 퍼즐 판 */
+.sgrow.many { height: 86px; gap: 12px; }
+.sgrow.many .sgcard { width: 96px; height: 80px; }
+.sgrow.many .sgic { font-size: 40px; }
+.sglist.many { top: 96px; height: 226px; gap: 4px; }
+.sglist.many .sgq { height: 34px; }
+.sglist.many .sgans { height: 30px; font-size: 17px; }
+.owclues.many { height: 112px; flex-wrap: wrap; gap: 8px 14px; align-content: center; }
+.owclues.many .owclue { width: 320px; height: 50px; }
+.owgrid.many { top: 120px; height: 216px; gap: 6px; }
+.owgrid.many .owcell { height: 40px; font-size: 30px; }
+.owgrid.many .owitem { font-size: 34px; }
+.lbexh.n5 { gap: 12px; }
+.lbexh.n5 .lbitem { width: 124px; }
+.lbexh.n5 .lbpic { width: 124px; font-size: 68px; }
+.lbexh.n5 .lbstand { left: 12px; }
+.lbexh.n5 .lbslot { width: 124px; font-size: 22px; }
+.matchbox.n5 .mcol { gap: 9px; }
+.matchbox.n5 .mcard { height: 60px; flex-basis: 60px; }
+.matchbox.n5 .mface { font-size: 34px; }
+.matchbox.n5 .msay { font-size: 20px; }
+.matchbox.n5 .mr svg { height: 44px; width: auto; }
+.sfilm .ssign { font-size: 32px; }

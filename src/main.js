@@ -3,12 +3,12 @@
 //  방 그림 조사 · 가방 · 아이템 쓰기 · 퀴즈 자물쇠 · 순서 퍼즐
 //  요정 힌트 · 꾸미기 · 오프닝 · 엔딩 · 저장
 // =============================================================
-import { ROOMS, JOKE_TOTAL } from './rooms.js?v=12';
-import { VILLAGES, QUIZ_SETTINGS } from './questions.js?v=12';
-import { HATS, CAPES } from './player.js?v=12';
-import { Avatar } from './avatar.js?v=12';
-import { Sound, Music } from './sound.js?v=12';
-import { Net, ONLINE } from './net.js?v=12';
+import { ROOMS, JOKE_TOTAL } from './rooms.js?v=13';
+import { QUESTIONS, QUIZ_SETTINGS } from './questions.js?v=13';
+import { HATS, CAPES } from './player.js?v=13';
+import { Avatar } from './avatar.js?v=13';
+import { Sound, Music } from './sound.js?v=13';
+import { Net, ONLINE } from './net.js?v=13';
 const MUSIC_KEYS = ['title', 'v1', 'v2', 'v3', 'v4', 'v5', 'boss', 'ending'];
 
 const $ = (id) => document.getElementById(id);
@@ -613,8 +613,8 @@ function renderBag(newId) {
     const id = game.rs.bag[i];
     if (!id) { h += '<div class="slot empty"></div>'; continue; }
     const it = r.items[id];
-    const solved = it.quiz !== undefined && game.rs.quiz[id];
-    const digit = solved ? `<b class="digit">${tokHTML(tokList(r)[it.quiz], false, r)}</b>` : '';
+    const solved = (it.quiz !== undefined && game.rs.quiz[id]) || it.reveal !== undefined;
+    const digit = solved ? `<b class="digit">${tokHTML(tokList(r)[it.quiz !== undefined ? it.quiz : it.reveal], false, r)}</b>` : '';
     const cool = !solved && it.quiz !== undefined && coolLeft(id) > 0 ? ' cool' : '';
     const cls = ['slot', id === newId ? 'new' : '', solved ? 'solved' : '', game.rs.sel === id ? 'sel' : '', cool].join(' ');
     h += `<button class="${cls}" data-id="${id}"><span class="si">${it.icon}</span><span class="sl">${it.name}</span>${digit}</button>`;
@@ -638,6 +638,7 @@ function useBagItem(id, el) {
     if (rs.quiz[id]) return openDigitNote(id);
     return openQuiz(id);
   }
+  if (it.reveal !== undefined) { rs.sel = null; renderBag(); return openDigitNote(id); }
   if (it.note) { rs.sel = null; renderBag(); return openNote(it.note, it.name); }
   if (it.use && room().uses && room().uses[it.use]) { rs.sel = null; renderBag(); return room().uses[it.use](api(el)); }
   // 고른 물건이 있으면 합쳐 보기
@@ -657,11 +658,29 @@ function useBagItem(id, el) {
   if (rs.sel) say(it.desc || `${it.icon} ${it.name}`, 'click');
 }
 
+/* ---------- 마을별 방탈출 난이도 (1마을 쉬움 → 10마을 어려움) ----------
+   lock: 자물쇠·퍼즐 틀리면 못 누르는 초 · hintGap: 요정 힌트 사이 초 · hintFirst: 마을 들어와서 첫 힌트까지 초 */
+const DIFF = [
+  { lock: 2, hintGap: 15, hintFirst: 0 },
+  { lock: 2, hintGap: 15, hintFirst: 0 },
+  { lock: 2.5, hintGap: 20, hintFirst: 0 },
+  { lock: 3, hintGap: 25, hintFirst: 15 },
+  { lock: 3, hintGap: 30, hintFirst: 20 },
+  { lock: 3.5, hintGap: 35, hintFirst: 30 },
+  { lock: 4, hintGap: 40, hintFirst: 40 },
+  { lock: 4.5, hintGap: 45, hintFirst: 50 },
+  { lock: 5, hintGap: 50, hintFirst: 60 },
+  { lock: 5, hintGap: 60, hintFirst: 75 },
+];
+const diff = () => DIFF[Math.max(0, Math.min(DIFF.length - 1, vIndex()))];
+const bossNeed = () => room().bossNeed || QUIZ_SETTINGS.bossNeed;
+
 /* ---------- 요정 힌트 ---------- */
 let hintAt = -99;
 function showHint() {
   if (game.state !== 'play') return;
-  if (game.time - hintAt < 20) { if (avatar) avatar.react('wave'); return; }
+  const d = diff();
+  if (game.time - hintAt < d.hintGap || game.time - (game.rs.t0 || 0) < d.hintFirst) { if (avatar) avatar.react('wave'); return; }
   hintAt = game.time;
   const r = room();
   const text = r.hints ? r.hints(api(null)) : '';
@@ -803,23 +822,28 @@ function revealHTML(k, r = room()) {
 const ORD = ['첫째', '둘째', '셋째', '넷째', '다섯째'];
 function openDigitNote(id) {
   const r = room();
-  const k = r.items[id].quiz;
+  const k = r.items[id].quiz !== undefined ? r.items[id].quiz : r.items[id].reveal;
   openPop('note', r.items[id].name, `<div class="paper">${revealHTML(k, r)}</div>`);
   Sound.click();
 }
 
 /* ---------- 퀴즈 ---------- */
-const pools = VILLAGES.map(() => []);
+// 전체 문제를 어휘·표현 두 묶음으로 나눠, 한 바퀴 다 돌 때까지 같은 문제는 다시 안 나옴
+const QTYPES = ['어휘', '표현'];
+const pools = { 어휘: [], 표현: [] };
+let bossType = 0;
 function shuffle(a) {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
-function drawQuestion(vi) {
-  const src = (VILLAGES[vi] && VILLAGES[vi].questions) || [];
+function drawQuestion(type) {
+  let src = QUESTIONS.map((q, i) => i).filter((i) => QUESTIONS[i].type === type);
+  if (!src.length) { src = QUESTIONS.map((q, i) => i); type = 'all'; }
   if (!src.length) return { q: '문제가 없어요', choices: ['확인'], answer: 1 };
-  if (!pools[vi].length) pools[vi] = shuffle(src.map((_, i) => i));
-  return src[pools[vi].pop()];
+  if (!pools[type] || !pools[type].length) pools[type] = shuffle(src);
+  return QUESTIONS[pools[type].pop()];
 }
+const noteType = (itemId) => QTYPES[((room().items[itemId] && room().items[itemId].quiz) || 0) % 2];
 function escapeHTML(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
 let quiz = null;
@@ -842,8 +866,8 @@ function fillQuiz() {
   $('btnHint').addEventListener('click', quizHint);
 }
 function newQuiz(extra) {
-  const vi = vIndex();
-  const q = drawQuestion(vi);
+  const type = extra.itemId ? noteType(extra.itemId) : QTYPES[bossType++ % 2];
+  const q = drawQuestion(type);
   let order = q.choices.map((_, i) => i);
   if (QUIZ_SETTINGS.shuffleChoices && order.length > 2) order = shuffle(order);
   quiz = Object.assign({ q, order, answered: false, hint: false, at: performance.now() }, extra);
@@ -860,15 +884,14 @@ function openQuiz(itemId) {
     return;
   }
   newQuiz({ itemId });
-  const subject = (VILLAGES[vIndex()] && VILLAGES[vIndex()].subject) || '';
-  openPop('quiz', `${room().items[itemId].name} · ${subject}`, quizHTML(quiz.q, quiz.order), () => { quiz = null; });
+  openPop('quiz', `${room().items[itemId].name} · ${noteType(itemId)}`, quizHTML(quiz.q, quiz.order), () => { quiz = null; });
   fillQuiz();
   Sound.click();
 }
 // 졸음 대마왕: 연속 퀴즈
 let bossDone = null;
 function bossHearts() {
-  const need = QUIZ_SETTINGS.bossNeed;
+  const need = bossNeed();
   let h = '';
   for (let i = 0; i < need; i++) h += `<span class="heart ${i < need - game.rs.boss ? '' : 'off'}">💜</span>`;
   $('popDots').innerHTML = h;
@@ -879,7 +902,7 @@ const bossFinale = () => (room().bossFinale === 'memory' ? bossMemory() : bossMa
 function openBossQuiz(done) {
   bossDone = done;
   Music.play('boss');
-  if (game.rs.boss >= QUIZ_SETTINGS.bossNeed) { openPop('quiz boss', bossName(), ''); bossHearts(); bossFinale(); return; }
+  if (game.rs.boss >= bossNeed()) { openPop('quiz boss', bossName(), ''); bossHearts(); bossFinale(); return; }
   newQuiz({ boss: true });
   openPop('quiz boss', bossName(), quizHTML(quiz.q, quiz.order), () => { quiz = null; });
   bossHearts();
@@ -912,7 +935,7 @@ function chooseAnswer(bi) {
       $('pop').classList.add('hit');
       $('popPic').classList.add('hurt');
       setTimeout(() => { $('pop').classList.remove('hit'); $('popPic').classList.remove('hurt'); }, 500);
-      if (game.rs.boss >= QUIZ_SETTINGS.bossNeed) {
+      if (game.rs.boss >= bossNeed()) {
         setTimeout(() => { if (popKind && popKind.startsWith('quiz')) bossFinale(); }, 1100);
       } else {
         setTimeout(() => {
@@ -1066,7 +1089,7 @@ function lockBusy() {
   if (left > 0) { Sound.locked(); shakePop(); return true; }
   return false;
 }
-function lockWrong() { Sound.locked(); shakePop(); lockWait = performance.now() + 2500; $('pop').classList.add('cooling'); setTimeout(() => $('pop').classList.remove('cooling'), 2500); }
+function lockWrong() { const ms = diff().lock * 1000; Sound.locked(); shakePop(); lockWait = performance.now() + ms; $('pop').classList.add('cooling'); setTimeout(() => $('pop').classList.remove('cooling'), ms); }
 function lockRight(opt) {
   Sound.unlock();
   $('pop').classList.add('opened');
@@ -1385,7 +1408,7 @@ function openMatch(pz, done) {
   let pick = null, busy = false;
   const lh = L.map((c, i) => `<button class="mcard ml" data-i="${i}"><span class="mface">${c.face}</span><span class="msay">${escapeHTML(c.say)}</span><i class="mdot"></i></button>`).join('');
   const rh = R.map((c, i) => `<button class="mcard mr" data-i="${i}"><i class="mdot"></i>${c.flag ? flagSVG(c.flag, 66) : `<span class="mface">${c.face || ''}</span>`}</button>`).join('');
-  openPop('match', pz.title, `<div class="matchbox"><svg class="mlines" viewBox="0 0 632 340"></svg><div class="mcol mcol-l">${lh}</div><div class="mcol mcol-r">${rh}</div></div>`);
+  openPop('match', pz.title, `<div class="matchbox n${L.length}"><svg class="mlines" viewBox="0 0 632 340"></svg><div class="mcol mcol-l">${lh}</div><div class="mcol mcol-r">${rh}</div></div>`);
   const box = document.querySelector('.matchbox');
   const pt = (el, side) => { const b = box.getBoundingClientRect(), r = el.getBoundingClientRect(), k = b.width / 632; return [((side ? r.left : r.right) - b.left) / k, (r.top + r.height / 2 - b.top) / k]; };
   const COL = ['#ff7eb6', '#4dabf7', '#69db7c', '#ffa94d', '#b48cff'];
@@ -1535,7 +1558,7 @@ function openLabels(pz, done) {
   let sel = null, busy = false;
   const labelsOrder = shuffle(items.map((_, i) => i));
   openPop('labels', pz.title, `
-    <div class="row-center lbexh">${items.map((it, k) => `<div class="lbitem"><span class="lbpic">${it.e}</span><i class="lbstand"></i><button class="lbslot" data-k="${k}"></button></div>`).join('')}</div>
+    <div class="row-center lbexh n${n}">${items.map((it, k) => `<div class="lbitem"><span class="lbpic">${it.e}</span><i class="lbstand"></i><button class="lbslot" data-k="${k}"></button></div>`).join('')}</div>
     <div class="row-center lbtray"></div>
     <div class="btns lbbtns"><button id="btnLbOk" class="btn big">확인</button></div>`);
   const draw = () => {
@@ -1699,12 +1722,12 @@ function openSigns(pz, done) {
   const ans = pz.items.map(() => -1);
   const YN = ['Yes, you can.', "No, you can't."];
   openPop('signs', pz.title, `
-    <div class="row-center sgrow">${shuffle(pz.items.slice()).map((it) => `<div class="sgcard"><span class="sgic">${it.e}</span><b class="sgmark ${it.ok ? 'ok' : 'no'}">${it.ok ? '○' : '✕'}</b></div>`).join('')}</div>
-    <div class="sglist">${pz.items.map((it, i) => `<div class="sgq"><span class="sgtxt">${escapeHTML(it.q)}</span><button class="btn sgans" data-i="${i}">?</button></div>`).join('')}</div>
+    <div class="row-center sgrow${pz.items.length > 4 ? ' many' : ''}">${shuffle(pz.items.slice()).map((it) => `<div class="sgcard"><span class="sgic">${it.e}</span><b class="sgmark ${it.ok ? 'ok' : 'no'}">${it.ok ? '○' : '✕'}</b></div>`).join('')}</div>
+    <div class="sglist${pz.items.length > 4 ? ' many' : ''}">${pz.items.map((it, i) => `<div class="sgq"><span class="sgtxt">${escapeHTML(it.q)}</span><button class="btn sgans" data-i="${i}">?</button></div>`).join('')}</div>
     <div class="btns sgbtns"><button id="btnSgOk" class="btn big">확인</button></div>`);
   const draw = () => document.querySelectorAll('.sgans').forEach((b, i) => { b.textContent = ans[i] < 0 ? '?' : YN[ans[i]]; b.classList.toggle('yes', ans[i] === 0); b.classList.toggle('no', ans[i] === 1); });
   document.querySelectorAll('.sgans').forEach((b) => b.addEventListener('click', () => { if (lockBusy()) return; const i = +b.dataset.i; ans[i] = ans[i] === 0 ? 1 : 0; Sound.click(); draw(); }));
-  document.querySelectorAll('.sgtxt').forEach((el) => fitText(el, 24, 15));
+  document.querySelectorAll('.sgtxt').forEach((el) => fitText(el, pz.items.length > 4 ? 21 : 24, 15));
   let won = false;
   $('btnSgOk').addEventListener('click', () => {
     if (won || lockBusy()) return;
@@ -1718,15 +1741,17 @@ function openSigns(pz, done) {
 /* ---------- 주인 찾기: 영어 단서를 읽고 물건마다 주인 고르기 ---------- */
 function openOwner(pz, done) {
   const pick = pz.items.map(() => -1);
+  const many = pz.items.length > 3 || pz.clues.length > 2 ? ' many' : '';
+  const cell = many ? 40 : 60;
   openPop('owner', pz.title, `
-    <div class="row-center owclues">${pz.clues.map((c) => `<div class="say owclue">${escapeHTML(c)}</div>`).join('')}</div>
-    <div class="owgrid" style="grid-template-columns: 110px repeat(${pz.names.length}, 1fr)">
+    <div class="row-center owclues${many}">${pz.clues.map((c) => `<div class="say owclue">${escapeHTML(c)}</div>`).join('')}</div>
+    <div class="owgrid${many}" style="grid-template-columns: 110px repeat(${pz.names.length}, 1fr); grid-template-rows: ${many ? 34 : 40}px repeat(${pz.items.length}, ${cell}px)">
       <i></i>${pz.names.map((n, j) => `<b class="owname">${pz.faces ? pz.faces[j] + ' ' : ''}${escapeHTML(n)}</b>`).join('')}
       ${pz.items.map((it, i) => `<span class="owitem">${it.e}</span>${pz.names.map((_, j) => `<button class="owcell" data-i="${i}" data-j="${j}"></button>`).join('')}`).join('')}
     </div>
     <div class="btns owbtns"><button id="btnOwOk" class="btn big">확인</button></div>`);
   const draw = () => document.querySelectorAll('.owcell').forEach((b) => { const on = pick[+b.dataset.i] === +b.dataset.j; b.textContent = on ? '○' : ''; b.classList.toggle('on', on); });
-  document.querySelectorAll('.owclue').forEach((el) => fitText(el, 24, 15));
+  document.querySelectorAll('.owclue').forEach((el) => fitText(el, many ? 22 : 24, 15));
   document.querySelectorAll('.owcell').forEach((b) => b.addEventListener('click', () => {
     if (lockBusy()) return;
     const i = +b.dataset.i, j = +b.dataset.j;
@@ -1916,7 +1941,7 @@ function bossMemory() {
   draw();
 }
 
-const GOAL_MIN = [6, 8, 10, 10, 12, 10, 10, 12, 12, 14]; // 마을마다 목표 시간(분)
+const GOAL_MIN = [6, 8, 10, 10, 13, 12, 13, 15, 16, 18]; // 마을마다 목표 시간(분)
 const capesOpen = () => game.stars.reduce((a, b) => a + b, 0);
 function openCloset() {
   const hatTiles = [{ id: null, name: '기본', icon: '🙂' }, ...HATS];
@@ -2392,9 +2417,9 @@ requestAnimationFrame(loop);
 // 선생님 점검용: 주소 끝에 ?debug → 물건 자리 표시, 콘솔에서 __dbg 사용
 if (DEBUG) {
   window.__dbg = {
-    game, ROOMS, startRoom, renderView, frame, openCloset, showHint, escapeRoom, closePop, chooseAnswer, newGame, startIntro, endIntro,
+    game, ROOMS, startRoom, renderView, frame, openCloset, showHint, escapeRoom, closePop, chooseAnswer, newGame, startIntro, endIntro, openQuiz,
     get quiz() { return quiz; }, get popKind() { return popKind; },
-    showQ(vi, qi, boss) { const q = VILLAGES[vi].questions[qi]; const order = q.choices.map((_, i) => i); quiz = { q, order, answered: false, hint: false, boss: !!boss, itemId: boss ? null : 'q1' }; openPop(boss ? 'quiz boss' : 'quiz', boss ? '졸음 대마왕' : '쪽지 1 · 영어', quizHTML(q, order), () => { quiz = null; }); if (boss) bossHearts(); fillQuiz(); return VILLAGES[vi].questions.length; },
+    showQ(vi, qi, boss) { const q = QUESTIONS[qi]; const order = q.choices.map((_, i) => i); quiz = { q, order, answered: false, hint: false, boss: !!boss, itemId: boss ? null : 'q1' }; openPop(boss ? 'quiz boss' : 'quiz', boss ? '졸음 대마왕' : `쪽지 1 · ${q.type}`, quizHTML(q, order), () => { quiz = null; }); if (boss) bossHearts(); fillQuiz(); return QUESTIONS.length; },
     click(id) { const s = curView().spots.find((k) => k.id === id); const el = document.querySelector(`.spot[data-id="${id}"]`); s.click(api(el)); },
     playScenes, get scene() { return scene; }, views, curView, Music, Sound,
     bag(id) { useBagItem(id, document.querySelector(`#bag .slot[data-id="${id}"]`)); },
