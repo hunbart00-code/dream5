@@ -128,7 +128,7 @@ body[data-screen="play"] #bg, body[data-screen="popup"] #bg { background-image: 
 /* ---------- 인트로 ---------- */
 #intro { pointer-events: auto; background: linear-gradient(180deg, rgba(30, 12, 70, 0.25) 0%, rgba(30, 12, 70, 0.45) 100%); cursor: pointer; }
 #intro.pic { background: linear-gradient(180deg, rgba(20, 8, 50, 0) 55%, rgba(20, 8, 50, 0.45) 100%); }
-#introName { left: 190px; top: 452px; width: 150px; height: 50px; font-size: 24px; color: var(--purple); }
+#introName { left: 190px; top: 452px; width: auto; min-width: 150px; padding: 0 20px; height: 50px; font-size: 24px; color: var(--purple); white-space: nowrap; }
 #introName::before { content: '🧚'; }
 #introSay { left: 190px; top: 514px; width: 900px; height: 130px; display: flex; align-items: center; justify-content: center; padding: 0 40px; }
 #introTxt { font-size: 30px; white-space: nowrap; }
@@ -756,3 +756,77 @@ svg.flag { display: inline-block; vertical-align: middle; border-radius: 3px; ov
 .sgans.yes { background: linear-gradient(180deg, #d8ffe9, #8ee8b8); box-shadow: 0 4px 0 #3fbf84; }
 .sgans.no { background: linear-gradient(180deg, #ffe0e6, #ffa3b5); box-shadow: 0 4px 0 #e0556f; }
 .sgbtns { left: 0; top: 328px; width: 712px; height: 94px; }
+
+/* ---------- 주인 찾기 ---------- */
+.owclues { left: 0; top: 0; width: 712px; height: 76px; gap: 14px; }
+.owclue { width: 330px; height: 64px; display: flex; align-items: center; justify-content: center; font-size: 24px; white-space: nowrap; padding: 0 12px; }
+.owgrid { left: 76px; top: 90px; width: 560px; height: 244px; display: grid; grid-template-rows: 40px repeat(3, 60px); gap: 8px; align-items: center; justify-items: center; }
+.owname { font-size: 22px; font-weight: normal; white-space: nowrap; color: var(--purple); }
+.owitem { font-size: 44px; line-height: 1; }
+.owcell { width: 100%; height: 60px; border-radius: 14px; border: 3px dashed #d8ccfb; background: #faf7ff; font-family: var(--font); font-size: 38px; color: var(--pinkD); cursor: pointer; padding: 0; }
+.owcell.on { border-style: solid; border-color: var(--pink); background: #fff0f7; }
+.owbtns { left: 0; top: 342px; width: 712px; height: 86px; }
+
+/* ---------- 철자 잡기 ---------- */
+.spcard { left: 0; top: 0; width: 712px; height: 100px; display: flex; align-items: center; justify-content: center; gap: 26px; }
+.sppic { font-size: 72px; line-height: 1; }
+.spslots { gap: 10px; }
+.spslot { width: 58px; height: 66px; border-radius: 12px; border: 3px dashed #c9b8f2; background: #fff; font-style: normal; font-size: 40px; line-height: 60px; text-align: center; color: var(--purple); }
+.spfield { left: 26px; top: 110px; width: 660px; height: 236px; border-radius: 22px; overflow: hidden; background: radial-gradient(circle at 50% 30%, #5a4a9a 0%, #2c2252 70%); box-shadow: inset 0 0 0 5px #8c7fd0; }
+.spghost { position: absolute; width: 72px; height: 76px; padding: 0; border: none; cursor: pointer; background: #fff; border-radius: 50% 50% 38% 38%; box-shadow: 0 0 14px rgba(255, 255, 255, 0.6); animation: ghostfloat 3s ease-in-out infinite alternate; transition: opacity 0.25s; }
+.spghost::after { content: ''; position: absolute; left: 6px; right: 6px; bottom: -8px; height: 14px; background: radial-gradient(circle at 10px 0, #fff 8px, transparent 9px) 0 0 / 20px 14px repeat-x; }
+.spghost b { font-size: 36px; font-weight: normal; color: #3b2a55; line-height: 76px; }
+.spghost.got { opacity: 0; pointer-events: none; }
+.spghost.bad { background: #ffb3c2; }
+@keyframes ghostfloat { from { transform: translate(0, 0); } to { transform: translate(var(--dx), var(--dy)); } }
+.spdots { top: 360px; }
+
+/* ---------- 다이얼 자물쇠 ---------- */
+.dialbox { left: 216px; top: 0; width: 280px; height: 280px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #e4e7f2, #9aa1bf); box-shadow: 0 8px 0 #6a7192, inset 0 0 0 8px #c9ccd8; }
+.dialbox > * { position: absolute; }
+.dialptr { left: 130px; top: -6px; width: 0; height: 0; border-left: 10px solid transparent; border-right: 10px solid transparent; border-top: 22px solid #ff5d73; z-index: 2; }
+.dialface { left: 20px; top: 20px; width: 240px; height: 240px; border-radius: 50%; background: #3a3e5f; box-shadow: inset 0 0 0 4px #5a5f86; transition: transform 0.25s ease-out; }
+.dialsym { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; font-size: 34px; line-height: 46px; text-align: center; transform: rotate(var(--a)) translateY(-90px); }
+.dialclick { left: 92px; top: 92px; width: 96px; height: 96px; border-radius: 50%; font-size: 24px; z-index: 3; }
+.dialrot { top: 104px; width: 92px; height: 72px; font-size: 40px; border-radius: 20px; }
+.dialrot.dl { left: 84px; }
+.dialrot.dr { left: 536px; }
+.dialslots { left: 0; top: 300px; width: 712px; height: 84px; gap: 14px; }
+.dslot { width: 72px; height: 72px; border-radius: 14px; background: #f7f3ff; border: 3px dashed #d8ccfb; font-style: normal; font-size: 40px; line-height: 66px; text-align: center; }
+.dslot.full { border-style: solid; border-color: #ffd84d; background: #fff8d6; }
+
+/* ---------- 동전 내기 ---------- */
+.cnshop { left: 0; top: 0; width: 712px; height: 96px; display: flex; align-items: center; justify-content: center; gap: 16px; }
+.cnwho { font-size: 62px; line-height: 1; }
+.cnsay { width: 440px; height: 72px; display: flex; align-items: center; justify-content: center; font-size: 26px; white-space: nowrap; padding: 0 14px; }
+.cnitem { font-size: 62px; line-height: 1; }
+.cntray { left: 106px; top: 108px; width: 500px; height: 112px; border-radius: 22px; background: linear-gradient(180deg, #e7c99a, #c99a62); box-shadow: inset 0 6px 0 rgba(0, 0, 0, 0.1), 0 6px 0 #9a6f3e; }
+.cntray > * { position: absolute; }
+.cntin { left: 16px; top: 12px; width: 360px; height: 88px; display: flex; flex-wrap: wrap; align-content: center; gap: 4px; }
+.cnsum { right: 18px; top: 34px; font-size: 28px; font-weight: normal; color: #5a3a1a; white-space: nowrap; }
+.cnbank { left: 0; top: 236px; width: 712px; height: 96px; gap: 14px; }
+.cncoin { width: 80px; height: 80px; border-radius: 50%; border: none; padding: 0; cursor: pointer; font-family: var(--font); font-size: 22px; color: #5a4a2a; box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.15), 0 4px 0 rgba(0, 0, 0, 0.2); }
+.cncoin.c500 { background: radial-gradient(circle at 40% 35%, #fff3c4, #d9b24a); width: 86px; height: 86px; }
+.cncoin.c100 { background: radial-gradient(circle at 40% 35%, #ffffff, #b8bfcc); }
+.cncoin.c50 { background: radial-gradient(circle at 40% 35%, #ffffff, #c9cfda); width: 72px; height: 72px; font-size: 20px; }
+.cncoin.c10 { background: radial-gradient(circle at 40% 35%, #ffe0c2, #d08a54); width: 66px; height: 66px; font-size: 19px; }
+.cncoin.small { width: 40px; height: 40px; font-size: 12px; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.15); }
+.cncoin:active { transform: translateY(3px); }
+.cnpay { width: 160px; }
+.cndots { top: 352px; }
+
+/* ---------- 마녀 카드 짝 맞추기 (대마왕 창 안) ---------- */
+.memgrid { left: 18px; top: 4px; width: 596px; height: 324px; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr); gap: 12px; }
+.memgrid.mix { animation: shake 0.3s 2; }
+.memcard { position: relative; border-radius: 18px; border: none; padding: 0; cursor: pointer; background: linear-gradient(180deg, #b48cff, #7c6cff); box-shadow: 0 5px 0 #5a4bd0; font-family: var(--font); }
+.memcard .mback { font-size: 40px; color: rgba(255, 255, 255, 0.85); }
+.memcard .mfront { display: none; }
+.memcard.up { background: #fffdf2; box-shadow: 0 5px 0 #e8cf86; }
+.memcard.up .mback { display: none; }
+.memcard.up .mfront { display: inline; color: var(--ink); }
+.memcard.pic.up .mfront { font-size: 52px; line-height: 1; }
+.memcard.word.up .mfront { font-size: 28px; white-space: nowrap; }
+.memcard.done { background: #d8ffe9; box-shadow: 0 5px 0 #3fbf84, 0 0 14px #8ee8b8; }
+
+/* 방 안에 서 있는 인물 그림 (마녀) */
+.spot .spotpic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; pointer-events: none; animation: floaty 2.4s ease-in-out infinite; filter: drop-shadow(0 8px 6px rgba(30, 10, 60, 0.45)); }

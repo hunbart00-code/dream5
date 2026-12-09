@@ -3,12 +3,12 @@
 //  방 그림 조사 · 가방 · 아이템 쓰기 · 퀴즈 자물쇠 · 순서 퍼즐
 //  요정 힌트 · 꾸미기 · 오프닝 · 엔딩 · 저장
 // =============================================================
-import { ROOMS, JOKE_TOTAL } from './rooms.js?v=11';
-import { VILLAGES, QUIZ_SETTINGS } from './questions.js?v=11';
-import { HATS, CAPES } from './player.js?v=11';
-import { Avatar } from './avatar.js?v=11';
-import { Sound, Music } from './sound.js?v=11';
-import { Net, ONLINE } from './net.js?v=11';
+import { ROOMS, JOKE_TOTAL } from './rooms.js?v=12';
+import { VILLAGES, QUIZ_SETTINGS } from './questions.js?v=12';
+import { HATS, CAPES } from './player.js?v=12';
+import { Avatar } from './avatar.js?v=12';
+import { Sound, Music } from './sound.js?v=12';
+import { Net, ONLINE } from './net.js?v=12';
 const MUSIC_KEYS = ['title', 'v1', 'v2', 'v3', 'v4', 'v5', 'boss', 'ending'];
 
 const $ = (id) => document.getElementById(id);
@@ -93,7 +93,7 @@ const SAVE_KEY = 'dream5-escape-room-v1';
 const NV = 20; // 마을 칸 (4부까지)
 const PARTS = [
   { n: 1, from: 0, to: 4, open: 'opening', fin: 'final', title: '5마을 탈출왕', line: '번쩍! 6교시 종소리에 잠이 깼다.', bg: 'assets/story/t5b.jpg', bk: 'b' },
-  { n: 2, from: 5, to: 9, open: 'opening2', fin: 'final2', title: '뒤죽박죽 탈출왕', line: '뒤죽박죽 꿈나라가 제자리를 찾았다!', bg: 'assets/opening2/01.jpg', bk: 'b2' },
+  { n: 2, from: 5, to: 9, open: 'opening2', fin: 'final2', title: '뒤죽박죽 탈출왕', line: '뒤죽박죽 꿈나라가 제자리를 찾았다!', bg: 'assets/story/f2b.jpg', bk: 'b2' },
 ];
 const BKEYS = ['b', 'b2', 'b3', 'b4'];
 const partOf = (ri) => PARTS.find((p) => ri >= p.from && ri <= p.to) || PARTS[PARTS.length - 1];
@@ -252,6 +252,25 @@ const SCENES = {
     { t: '별빛을 따라 걷다 보니 어느새 깜깜한 밤이 되었다.', img: 'assets/story/t7a.jpg' },
     { t: '달빛 아래 동물원 정문이 나타났다. 부엉~', img: 'assets/story/t7b.jpg' },
     { t: '"쉿, 동물들이 자고 있어. 동물원 규칙을 잘 지켜야 해!"', who: '나루', img: 'assets/story/t7b.jpg' },
+  ],
+  t8: [
+    { t: '사육사 오두막 뒷문을 열자 안개 낀 언덕이 나타났다.', img: 'assets/story/t8a.jpg', flash: true },
+    { t: '언덕 위 낡은 학교 창문마다 무언가 반짝… 유령이다!', img: 'assets/story/t8a.jpg' },
+    { t: '그런데 꼬마 유령들이 남의 물건을 들고 고개를 갸웃거린다.', img: 'assets/story/t8b.jpg' },
+    { t: '"마녀가 물건 주인을 다 뒤섞었나 봐. 주인을 찾아 주자!"', who: '나루', img: 'assets/story/t8b.jpg' },
+  ],
+  t9: [
+    { t: '땡~ 땡~ 종탑의 종소리가 밤하늘에 울려 퍼졌다.', img: 'assets/story/t9a.jpg', flash: true },
+    { t: '종소리를 따라 등불이 하나둘 떠올라 길이 되었다.', img: 'assets/story/t9a.jpg' },
+    { t: '등불 길 끝에는 시끌벅적한 야시장, 그리고 마녀의 탑!', img: 'assets/story/t9b.jpg' },
+    { t: '"마녀가 저 탑 꼭대기에 있어. 끝까지 가 보자!"', who: '나루', img: 'assets/story/t9b.jpg' },
+  ],
+  final2: [
+    { t: '"헤헤… 혼자 노는 게 심심해서 그랬지 뭐야~"', who: '뒤죽박죽 마녀', img: 'assets/story/f2a.jpg', flash: true },
+    { t: '마녀가 국자를 내려놓자 뒤섞였던 물건들이 반짝이며 제자리로 날아갔다.', img: 'assets/story/f2a.jpg' },
+    { t: '"다음엔 같이 놀자!" 나루와 함께 손을 흔들었다.', img: 'assets/story/f2a.jpg' },
+    { t: '…띵동댕동. 영어 시간 끝 종소리에 눈을 떴다.', img: 'assets/story/f2b.jpg', flash: true },
+    { t: '황금 열쇠 옆에 분홍 국자 모양 지우개가 놓여 있었다.', img: 'assets/story/f2b.jpg' },
   ],
   final: [
     { t: '따르르르릉!!! 자명종 소리가 성 안을 가득 채웠다.', img: 'assets/story/t5a.jpg', flash: true },
@@ -425,6 +444,7 @@ function renderView(instant) {
     b.style.width = s.rect[2] + '%';
     b.style.height = s.rect[3] + '%';
     if (DEBUG) b.textContent = s.id;
+    if (s.pic) { const im = document.createElement('img'); im.className = 'spotpic'; im.src = s.pic; im.alt = ''; b.appendChild(im); }
     b.addEventListener('click', (e) => clickSpot(s, b, e));
     spots.appendChild(b);
   });
@@ -547,6 +567,7 @@ function api(el) {
     openPatternLock: (opt) => openPatternLock(opt),
     openBellLock: (opt) => openBellLock(opt),
     openGemLock: (opt) => openGemLock(opt),
+    openDial: (opt) => openDial(opt),
     ring: (n) => ring(n),
     openOrder: (id, done) => openPuzzle(id, done),
     puzzle: (id, done) => openPuzzle(id, done),
@@ -681,7 +702,7 @@ function openPop(kind, title, html, onClose) {
   const who = kind.includes('boss') ? 'boss' : kind.startsWith('quiz') ? 'naru' : '';
   pic.classList.toggle('hidden', !who);
   pic.className = who ? who : 'hidden';
-  if (who) pic.src = `assets/ui/${who}.webp`;
+  if (who) pic.src = `assets/ui/${who === 'boss' ? (room().bossPic || 'boss') : who}.webp`;
   showScreen('popup');
   game.state = 'popup';
 }
@@ -852,15 +873,18 @@ function bossHearts() {
   for (let i = 0; i < need; i++) h += `<span class="heart ${i < need - game.rs.boss ? '' : 'off'}">💜</span>`;
   $('popDots').innerHTML = h;
 }
+const bossName = () => room().bossName || '졸음 대마왕';
+const bossTaunt = () => { if (room().bossSfx === 'witch') Sound.boing(); else Sound.yawn(); };
+const bossFinale = () => (room().bossFinale === 'memory' ? bossMemory() : bossMash());
 function openBossQuiz(done) {
   bossDone = done;
   Music.play('boss');
-  if (game.rs.boss >= QUIZ_SETTINGS.bossNeed) { openPop('quiz boss', '졸음 대마왕', ''); bossHearts(); bossMash(); return; }
+  if (game.rs.boss >= QUIZ_SETTINGS.bossNeed) { openPop('quiz boss', bossName(), ''); bossHearts(); bossFinale(); return; }
   newQuiz({ boss: true });
-  openPop('quiz boss', '졸음 대마왕', quizHTML(quiz.q, quiz.order), () => { quiz = null; });
+  openPop('quiz boss', bossName(), quizHTML(quiz.q, quiz.order), () => { quiz = null; });
   bossHearts();
   fillQuiz();
-  Sound.yawn();
+  bossTaunt();
 }
 function chooseAnswer(bi) {
   if (!quiz || quiz.answered || !popKind || !popKind.startsWith('quiz')) return;
@@ -889,7 +913,7 @@ function chooseAnswer(bi) {
       $('popPic').classList.add('hurt');
       setTimeout(() => { $('pop').classList.remove('hit'); $('popPic').classList.remove('hurt'); }, 500);
       if (game.rs.boss >= QUIZ_SETTINGS.bossNeed) {
-        setTimeout(() => { if (popKind && popKind.startsWith('quiz')) bossMash(); }, 1100);
+        setTimeout(() => { if (popKind && popKind.startsWith('quiz')) bossFinale(); }, 1100);
       } else {
         setTimeout(() => {
           if (!popKind || !popKind.startsWith('quiz')) return;
@@ -928,7 +952,7 @@ function chooseAnswer(bi) {
     if (quiz.boss) {
       game.rs.boss = QUIZ_SETTINGS.bossResetOnWrong ? 0 : Math.max(0, game.rs.boss - 1);
       bossHearts();
-      Sound.yawn();
+      bossTaunt();
       setTimeout(() => {
         if (!popKind || !popKind.startsWith('quiz')) return;
         newQuiz({ boss: true });
@@ -1174,6 +1198,9 @@ function openPuzzle(id, done) {
   if (k === 'torch') return openTorch(pz, done);
   if (k === 'snap') return openSnap(pz, done);
   if (k === 'signs') return openSigns(pz, done);
+  if (k === 'owner') return openOwner(pz, done);
+  if (k === 'spell') return openSpell(pz, done);
+  if (k === 'coins') return openCoins(pz, done);
   return openOrder(pz, done);
 }
 let winGuard = 0;
@@ -1688,6 +1715,207 @@ function openSigns(pz, done) {
   draw();
 }
 
+/* ---------- 주인 찾기: 영어 단서를 읽고 물건마다 주인 고르기 ---------- */
+function openOwner(pz, done) {
+  const pick = pz.items.map(() => -1);
+  openPop('owner', pz.title, `
+    <div class="row-center owclues">${pz.clues.map((c) => `<div class="say owclue">${escapeHTML(c)}</div>`).join('')}</div>
+    <div class="owgrid" style="grid-template-columns: 110px repeat(${pz.names.length}, 1fr)">
+      <i></i>${pz.names.map((n, j) => `<b class="owname">${pz.faces ? pz.faces[j] + ' ' : ''}${escapeHTML(n)}</b>`).join('')}
+      ${pz.items.map((it, i) => `<span class="owitem">${it.e}</span>${pz.names.map((_, j) => `<button class="owcell" data-i="${i}" data-j="${j}"></button>`).join('')}`).join('')}
+    </div>
+    <div class="btns owbtns"><button id="btnOwOk" class="btn big">확인</button></div>`);
+  const draw = () => document.querySelectorAll('.owcell').forEach((b) => { const on = pick[+b.dataset.i] === +b.dataset.j; b.textContent = on ? '○' : ''; b.classList.toggle('on', on); });
+  document.querySelectorAll('.owclue').forEach((el) => fitText(el, 24, 15));
+  document.querySelectorAll('.owcell').forEach((b) => b.addEventListener('click', () => {
+    if (lockBusy()) return;
+    const i = +b.dataset.i, j = +b.dataset.j;
+    pick[i] = pick[i] === j ? -1 : j;
+    Sound.click(); draw();
+  }));
+  let won = false;
+  $('btnOwOk').addEventListener('click', () => {
+    if (won || lockBusy()) return;
+    if (pick.some((v) => v < 0)) { shakePop(); return; }
+    if (pick.every((v, i) => v === pz.answer[i])) { won = true; puzzleWin(done); return; }
+    lockWrong(); pick.fill(-1); draw();
+  });
+  draw();
+}
+
+/* ---------- 철자 잡기: 둥둥 떠다니는 유령 글자를 순서대로 잡아 낱말 완성 ---------- */
+function openSpell(pz, done) {
+  let round = 0, k = 0, busy = false;
+  openPop('spell', pz.title, `
+    <div class="spcard"><span class="sppic"></span><div class="row-center spslots"></div></div>
+    <div class="spfield"></div>
+    <div class="row-center seqdots spdots">${pz.rounds.map(() => '<i></i>').join('')}</div>`);
+  const field = $('popBody').querySelector('.spfield');
+  const show = () => {
+    const r = pz.rounds[round];
+    k = 0;
+    $('popBody').querySelector('.sppic').textContent = r.pic;
+    $('popBody').querySelector('.spslots').innerHTML = r.word.split('').map(() => '<i class="spslot"></i>').join('');
+    const letters = shuffle((r.word + r.extra).split(''));
+    field.innerHTML = letters.map((c, n) => {
+      const x = 4 + (n % 4) * 23 + Math.random() * 6, y = 8 + Math.floor(n / 4) * 44 + Math.random() * 10;
+      const dx = (Math.random() * 2 - 1) * 40, dy = (Math.random() * 2 - 1) * 26, d = 2.4 + Math.random() * 1.8;
+      return `<button class="spghost" data-c="${c}" style="left:${x}%;top:${y}%;--dx:${dx}px;--dy:${dy}px;animation-duration:${d}s"><b>${c}</b></button>`;
+    }).join('');
+    field.querySelectorAll('.spghost').forEach((b) => b.addEventListener('click', () => tap(b)));
+    document.querySelectorAll('.spdots i').forEach((d, n) => { d.className = n < round ? 'on' : ''; d.style.background = n < round ? '#ffd84d' : ''; });
+  };
+  const tap = (b) => {
+    if (busy || lockBusy() || b.classList.contains('got')) return;
+    const r = pz.rounds[round];
+    if (b.dataset.c === r.word[k]) {
+      b.classList.add('got');
+      $('popBody').querySelectorAll('.spslot')[k].textContent = b.dataset.c;
+      k++;
+      Sound.tone({ f: 660 + k * 110, d: 0.15, type: 'triangle', v: 0.12 });
+      if (k < r.word.length) return;
+      busy = true; Sound.correct();
+      round++;
+      setTimeout(() => { if (round >= pz.rounds.length) { document.querySelectorAll('.spdots i').forEach((d) => { d.className = 'on'; d.style.background = '#ffd84d'; }); puzzleWin(done); } else { busy = false; show(); } }, 700);
+    } else {
+      busy = true;
+      b.classList.add('bad');
+      setTimeout(() => { lockWrong(); busy = false; show(); }, 300);
+    }
+  };
+  show();
+}
+
+/* ---------- 다이얼 자물쇠: 돌려서 바늘이 가리킬 때 딸깍 (네 번) ---------- */
+function openDial(opt) {
+  const set = opt.chars, code = opt.code, n = set.length;
+  let at = 0;
+  const got = [];
+  openPop('dial', opt.title || '사물함', `
+    <div class="dialbox"><i class="dialptr"></i><div class="dialface">${set.map((c, i) => `<span class="dialsym" style="--a:${i * 360 / n}deg">${c}</span>`).join('')}</div><button class="btn dialclick">딸깍</button></div>
+    <button class="btn dialrot dl" data-d="-1">⟲</button><button class="btn dialrot dr" data-d="1">⟳</button>
+    <div class="row-center dialslots">${code.map(() => '<i class="dslot"></i>').join('')}</div>`);
+  const face = $('popBody').querySelector('.dialface');
+  let rot = 0;
+  const draw = () => { face.style.transform = `rotate(${rot}deg)`; document.querySelectorAll('.dslot').forEach((s, i) => { s.textContent = got[i] || ''; s.classList.toggle('full', !!got[i]); }); };
+  document.querySelectorAll('.dialrot').forEach((b) => b.addEventListener('click', () => {
+    if (lockBusy()) return;
+    const d = +b.dataset.d;
+    at = (at + d + n) % n; rot -= d * 360 / n;
+    Sound.tick(); draw();
+  }));
+  let done = false;
+  $('popBody').querySelector('.dialclick').addEventListener('click', () => {
+    if (done || lockBusy()) return;
+    got.push(set[at]);
+    Sound.dial(); draw();
+    if (got.length < code.length) return;
+    if (got.every((c, i) => c === code[i])) { done = true; lockRight(opt); return; }
+    setTimeout(() => { lockWrong(); got.length = 0; draw(); }, 250);
+  });
+  draw();
+}
+
+/* ---------- 동전 내기: 영어로 말한 값만큼 동전 놓기 ---------- */
+function openCoins(pz, done) {
+  const COINS = [500, 100, 50, 10];
+  let round = 0, busy = false;
+  const tray = [];
+  openPop('coins', pz.title, `
+    <div class="cnshop"><span class="cnwho">${pz.who || '🦝'}</span><span class="say cnsay"></span><span class="cnitem"></span></div>
+    <div class="cntray"><div class="cntin"></div><b class="cnsum">0원</b></div>
+    <div class="row-center cnbank">${COINS.map((v) => `<button class="cncoin c${v}" data-v="${v}">${v}</button>`).join('')}<button id="btnPay" class="btn big cnpay">내기</button></div>
+    <div class="row-center seqdots cndots">${pz.rounds.map(() => '<i></i>').join('')}</div>`);
+  const sum = () => tray.reduce((a, b) => a + b, 0);
+  const drawTray = () => {
+    $('popBody').querySelector('.cntin').innerHTML = tray.map((v, i) => `<button class="cncoin small c${v}" data-k="${i}">${v}</button>`).join('');
+    $('popBody').querySelector('.cnsum').textContent = `${sum()}원`;
+    $('popBody').querySelectorAll('.cntin .cncoin').forEach((b) => b.addEventListener('click', () => { if (busy) return; tray.splice(+b.dataset.k, 1); Sound.click(); drawTray(); }));
+  };
+  const show = () => {
+    const r = pz.rounds[round];
+    $('popBody').querySelector('.cnsay').textContent = r.say;
+    $('popBody').querySelector('.cnitem').textContent = r.e;
+    fitText($('popBody').querySelector('.cnsay'), 26, 15);
+    tray.length = 0; drawTray();
+    document.querySelectorAll('.cndots i').forEach((d, n) => { d.className = n < round ? 'on' : ''; d.style.background = n < round ? '#ffd84d' : ''; });
+  };
+  $('popBody').querySelectorAll('.cnbank .cncoin').forEach((b) => b.addEventListener('click', () => {
+    if (busy || lockBusy() || tray.length >= 14) return;
+    tray.push(+b.dataset.v); Sound.coin(); drawTray();
+  }));
+  $('btnPay').addEventListener('click', () => {
+    if (busy || lockBusy()) return;
+    if (sum() === pz.rounds[round].price) {
+      busy = true; Sound.register(); round++;
+      setTimeout(() => { if (round >= pz.rounds.length) { document.querySelectorAll('.cndots i').forEach((d) => { d.className = 'on'; d.style.background = '#ffd84d'; }); puzzleWin(done); } else { busy = false; show(); } }, 700);
+      return;
+    }
+    lockWrong(); tray.length = 0; drawTray();
+  });
+  show();
+}
+
+/* ---------- 마녀 마무리: 낱말·그림 카드 짝 맞추기 (중간에 마녀가 뒤섞음) ---------- */
+function bossMemory() {
+  quiz = null;
+  popKind = 'quiz boss memory';
+  hideCombo();
+  const pairs = room().bossPairs;
+  let cards = shuffle([...pairs.map((p, i) => ({ id: i, t: p.e, pic: true })), ...pairs.map((p, i) => ({ id: i, t: p.w, pic: false }))]);
+  const matched = new Set();
+  let open = [], busy = false, mixes = 0;
+  $('popBody').innerHTML = `<div class="memgrid"></div>`;
+  const grid = $('popBody').querySelector('.memgrid');
+  const draw = () => {
+    grid.innerHTML = cards.map((c, k) => `<button class="memcard ${matched.has(c.id) ? 'done' : ''} ${open.includes(k) || matched.has(c.id) ? 'up' : ''} ${c.pic ? 'pic' : 'word'}" data-k="${k}"><span class="mback">?</span><span class="mfront">${escapeHTML(c.t)}</span></button>`).join('');
+    grid.querySelectorAll('.memcard').forEach((b) => b.addEventListener('click', () => flip(+b.dataset.k)));
+  };
+  const flip = (k) => {
+    if (busy || open.includes(k) || matched.has(cards[k].id) || popKind !== 'quiz boss memory') return;
+    open.push(k); Sound.click(); draw();
+    if (open.length < 2) return;
+    busy = true;
+    const [a, b] = open.map((x) => cards[x]);
+    if (a.id === b.id) {
+      matched.add(a.id); open = []; Sound.correct();
+      const pic = $('popPic'); pic.classList.remove('hurt'); void pic.offsetWidth; pic.classList.add('hurt');
+      setTimeout(() => {
+        draw(); busy = false;
+        if (matched.size >= pairs.length) return memoryWin();
+        if ((matched.size === 2 || matched.size === 4) && mixes < 2) {
+          mixes++;
+          say('"뒤죽박죽~!" 마녀가 국자로 카드를 휘저었다!', 'boing');
+          grid.classList.add('mix');
+          setTimeout(() => {
+            const rest = cards.map((c, i) => i).filter((i) => !matched.has(cards[i].id));
+            const moved = shuffle(rest.map((i) => cards[i]));
+            rest.forEach((i, n) => { cards[i] = moved[n]; });
+            grid.classList.remove('mix'); draw();
+          }, 600);
+        }
+      }, 400);
+    } else {
+      Sound.locked();
+      setTimeout(() => { open = []; draw(); busy = false; }, 900);
+    }
+  };
+  const memoryWin = () => {
+    busy = true;
+    Sound.fanfare(); confetti(180);
+    say(room().bossWinText || '마녀가 국자를 툭 떨어뜨렸다!', 'item');
+    $('pop').classList.add('hit');
+    setTimeout(() => {
+      if (!popKind || !popKind.startsWith('quiz boss')) return;
+      $('pop').classList.remove('hit');
+      closePop();
+      const d = bossDone; bossDone = null; if (d) d();
+    }, 1300);
+  };
+  say(room().bossFinaleText || '마녀가 카드를 뒤죽박죽 섞어 버렸다!', 'boing');
+  draw();
+}
+
 const GOAL_MIN = [6, 8, 10, 10, 12, 10, 10, 12, 12, 14]; // 마을마다 목표 시간(분)
 const capesOpen = () => game.stars.reduce((a, b) => a + b, 0);
 function openCloset() {
@@ -2172,6 +2400,6 @@ if (DEBUG) {
     bag(id) { useBagItem(id, document.querySelector(`#bag .slot[data-id="${id}"]`)); },
     correctIndex() { return quiz ? quiz.order.indexOf(quiz.q.answer - 1) : -1; },
     ME, Net, classOrder,
-    P: { openShadow, openLabels, openLaser, openTorch, openSnap, openSigns, openGemLock, openMatch, openBelt, openWords },
+    P: { openShadow, openLabels, openLaser, openTorch, openSnap, openSigns, openGemLock, openMatch, openBelt, openWords, openOwner, openSpell, openDial, openCoins, bossMemory },
   };
 }

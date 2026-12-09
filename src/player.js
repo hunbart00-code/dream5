@@ -13,6 +13,8 @@ export const HATS = [
   { id: 'pilot', name: '기장 모자', icon: '✈️' },
   { id: 'explorer', name: '탐험가 모자', icon: '🧭' },
   { id: 'bear', name: '곰돌이 귀', icon: '🐻' },
+  { id: 'ghost', name: '유령 모자', icon: '👻' },
+  { id: 'witchhat', name: '마녀 모자', icon: '🧹' },
 ];
 export const CAPES = [
   { id: 'red', name: '빨강', color: 0xff5b6e },
@@ -211,6 +213,23 @@ export class Player {
           part(CYL, brown, s * 0.27, 0.86, 0, 0.17, 0.05, 0.17, g).rotation.x = Math.PI / 2;
           part(CYL, pinkEar, s * 0.27, 0.86, 0.03, 0.1, 0.03, 0.1, g).rotation.x = Math.PI / 2;
         }
+        break;
+      }
+      case 'ghost': {
+        const sheet = lam(0xf4f6ff, { emissive: 0x334466, emissiveIntensity: 0.25 });
+        part(DOME, sheet, 0, 0.66, 0, 0.42, 0.42, 0.42, g);
+        for (const s of [-1, 1]) part(BOX, black, s * 0.12, 0.86, 0.36, 0.08, 0.1, 0.02, g);
+        part(BOX, black, 0, 0.75, 0.38, 0.1, 0.06, 0.02, g);
+        break;
+      }
+      case 'witchhat': {
+        const purple = lam(0x7a4bd8), green = lam(0x3fbf84);
+        part(CYL, purple, 0, 0.7, 0, 0.52, 0.04, 0.52, g);
+        const c1 = part(CONE, purple, 0.04, 1.02, -0.02, 0.32, 0.6, 0.32, g);
+        c1.rotation.z = -0.25;
+        part(CYL, green, 0, 0.76, 0, 0.33, 0.07, 0.33, g);
+        part(BOX, lam(0xcfd3e0), 0.2, 0.98, 0.12, 0.04, 0.3, 0.04, g).rotation.z = 0.5;
+        part(OCT, lam(0xcfd3e0), 0.28, 1.12, 0.12, 0.07, 0.05, 0.05, g);
         break;
       }
       default:

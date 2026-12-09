@@ -37,9 +37,18 @@ const R8B = { gate: [9, 62, 9, 21], cave: [18, 39, 26, 40], photo: [44.5, 69, 10
 const R7_TOK = ['R', 'B', 'Y', 'P'];
 const R8_TOK = ['🦁', '🐘', '🦒', '🐧'];
 const ANIMALS = ['🦁', '🐘', '🦒', '🐧', '🐒', '🦓', '🐻', '🐼'];
+const R9A = { window: [5, 10, 9.5, 40], piano: [3, 52, 19, 38], board: [24, 30, 24, 26], desk: [29.5, 58, 18.5, 27], box: [51, 54, 16, 28], shelf: [68.5, 34, 15, 44], door: [86.5, 28, 9.5, 58] };
+const R9B = { door: [4, 27, 10, 55], mirror: [23, 34, 12, 38], lockers: [39.5, 38, 21, 42], trash: [62, 64, 6, 15], portrait: [70, 35, 8, 18], stairs: [79, 16, 16.5, 72] };
+const R10A = { snack: [2, 40, 22, 45], hats: [26, 42, 19, 38], gacha: [46, 51, 8, 28], lantern: [52.5, 81, 8.5, 15], shoes: [57, 41, 19, 40], gate: [79.5, 37, 17.5, 45] };
+const R10B = { stairs: [2, 30, 16, 55], cauldron: [23.5, 50, 14, 30], witch: [40, 34, 20, 54], shelf: [63.5, 34, 15.5, 44], window: [84, 31, 11.5, 34] };
+const SPOOKY = ['👻', '🦇', '🕯️', '🎃', '🕸️', '🌙', '⭐', '🔔'];
+const R9_TOK = ['🦇', '🎃', '🌙', '🔔'];
+const FOODS = ['🍡', '🌭', '🍙', '🧃', '🍢', '🍩', '🍦', '🍿'];
+const R10_TOK = ['🍡', '🌭', '🍙', '🧃'];
 
 
-export const JOKE_TOTAL = [65, 38]; // 부마다 숨은 장난({ e: … }) 개수 — 고치면 같이 바꾸기
+
+export const JOKE_TOTAL = [65, 56]; // 부마다 숨은 장난({ e: … }) 개수 — 고치면 같이 바꾸기
 
 export const ROOMS = [
   /* ---------------- 1마을 · 구름 다락방 ---------------- */
@@ -1076,6 +1085,186 @@ export const ROOMS = [
       if (!g.flag('snap')) return '자는 부엉이는 찍으면 안 돼!';
       if (!g.quizDone(4)) return '가방 속 쪽지를 눌러 봐!';
       return '쪽지 동물 순서대로 오두막 자물쇠를!';
+    },
+  },
+
+  /* ---------------- 9마을 · 유령 학교 (Lesson 4 Whose Pen Is This?) ----------------
+     새로 나오는 것: 영어 단서로 주인 찾기, 둥둥 떠다니는 유령 글자 잡아 철자 맞추기, 돌리는 다이얼 자물쇠 */
+  {
+    id: 'ghostschool',
+    village: 9,
+    name: '유령 학교',
+    code: '🦇🎃🌙🔔',
+    codeType: 'symbol',
+    tokens: R9_TOK,
+    items: {
+      q1: { icon: '📜', name: '쪽지 1', quiz: 0 },
+      q2: { icon: '📜', name: '쪽지 2', quiz: 1 },
+      q3: { icon: '📜', name: '쪽지 3', quiz: 2 },
+      q4: { icon: '📜', name: '쪽지 4', quiz: 3 },
+      hallkey: { icon: '🗝️', name: '복도 열쇠' },
+      bellkey: { icon: '🔑', name: '종탑 열쇠' },
+    },
+    views: [
+      {
+        img: 'assets/rooms/room9a.jpg',
+        spots: [
+          { id: 'window', rect: R9A.window, fun: ['창밖에 커다란 보름달이 떠 있다.', '창문에 입김을 불었더니 유령 얼굴 모양이 됐다!', { e: '🦇', t: '박쥐가 창문에 거꾸로 매달려 손을 흔들었다!' }] },
+          { id: 'piano', rect: R9A.piano, click: (g) => g.star('피아노 건반 사이에 황금 별이 끼어 있었다!', ['낡은 피아노다.', '도~ 건반을 눌렀더니 솔~ 소리가 났다!? 뒤죽박죽!', { e: '🎹', t: '아무도 안 쳤는데 피아노가 혼자 "학교종이 땡땡땡"을 연주했다!' }]) },
+          { id: 'board', rect: R9A.board, fun: ['초록 칠판이다.', '분필로 유령을 그렸더니 유령이 칠판에서 빠져나왔다…!?', { e: '👻', t: '칠판 지우개가 혼자 날아다니며 낙서를 지운다! 슥슥~' }] },
+          { id: 'desk', rect: R9A.desk, click: (g) => g.once('desk', () => g.give('q2', '선생님 책상 서랍에 쪽지가 있다!'), ['낡은 선생님 책상이다.', '촛불이 일렁이며 책상 위 그림자가 춤을 춘다.', { e: '🍎', t: '책상 위 사과를 한 입… 사과가 "아야!" 했다!' }]) },
+          {
+            id: 'box', rect: R9A.box,
+            click: (g) => {
+              if (g.flag('owner')) return g.fun(['분실물 상자다.', '상자 속에서 짝 잃은 양말이 엄청 많이 나왔다.', { e: '🧦', t: '양말 한 짝이 "내 짝 어디 있어~" 하고 울었다!' }]);
+              g.puzzle('owner', () => { g.set('owner'); g.sound('ding'); g.gives(['hallkey', 'q1'], '유령들이 기뻐하며 복도 열쇠와 쪽지를 주었다!'); });
+            },
+          },
+          { id: 'shelf', rect: R9A.shelf, fun: ['잃어버린 물건이 가득한 선반이다.', '선반 위 줄넘기가 뱀처럼 꿈틀…', { e: '⚽', t: '축구공이 혼자 통통 튀어 내 머리에 콩!' }] },
+          {
+            id: 'door', rect: R9A.door,
+            click: (g) => {
+              if (g.flag('hall')) return g.view(1);
+              if (!g.has('hallkey')) return g.locked('복도로 가는 문이 잠겨 있다.');
+              g.take('hallkey'); g.set('hall'); g.say('철컥! 복도 문이 열렸다.', 'unlock');
+              setTimeout(() => g.view(1), 700);
+            },
+          },
+        ],
+      },
+      {
+        img: 'assets/rooms/room9b.jpg',
+        need: { flag: 'hall', text: '복도 문이 잠겨 있다.' },
+        spots: [
+          { id: 'door', rect: R9B.door, click: (g) => g.view(0) },
+          {
+            id: 'mirror', rect: R9B.mirror,
+            click: (g) => {
+              if (g.flag('spell')) return g.fun(['금테 거울이다.', '거울 속 내가 나보다 먼저 웃었다…?', { e: '😝', t: '거울 속 내가 메롱을 했다! 나는 안 했는데!' }]);
+              g.puzzle('spell', () => { g.set('spell'); g.sound('shimmer'); g.give('q3', '거울 속 유령들이 글자를 돌려주고 쪽지를 내밀었다!'); });
+            },
+          },
+          {
+            id: 'lockers', rect: R9B.lockers,
+            click: (g) => {
+              if (g.flag('locker')) return g.fun(['열린 사물함이다.', '사물함 속에서 3년 된 우유가 나왔다… 냄새가!', { e: '🥛', t: '우유갑이 "마셔 줘~" 했다! 절대 안 돼!' }]);
+              g.openDial({ title: '다이얼 사물함', chars: SPOOKY, code: R9_TOK, onOpen: () => { g.set('locker'); g.sound('creak'); g.give('bellkey', '사물함 안에 종탑 열쇠가 걸려 있다!'); } });
+            },
+          },
+          { id: 'trash', rect: R9B.trash, click: (g) => g.once('trash', () => g.give('q4', '쓰레기통 속 구겨진 종이가 쪽지였다!'), ['복도 쓰레기통이다.', '종이 뭉치를 농구공처럼 던졌다. 골인!', { e: '🐀', t: '쓰레기통에서 생쥐가 고개를 쏙! "여긴 내 집이야!"' }]) },
+          { id: 'portrait', rect: R9B.portrait, fun: ['콧수염 교장 선생님 초상화다.', '눈이 나를 따라오는 것 같다…', { e: '🥸', t: '초상화 콧수염이 꿈틀꿈틀 춤을 췄다!' }] },
+          {
+            id: 'stairs', rect: R9B.stairs,
+            click: (g) => {
+              if (!g.has('bellkey')) return g.locked('종탑 계단 문이 잠겨 있다.');
+              g.take('bellkey');
+              g.escape();
+            },
+          },
+        ],
+      },
+    ],
+    puzzles: {
+      owner: {
+        title: '분실물 상자', kind: 'owner',
+        items: [{ e: '🖊️' }, { e: '🧢' }, { e: '🎒' }],
+        names: ['Tom', 'Amy', 'Mina'], faces: ['👻', '👻', '👻'],
+        clues: ["The cap is Tom's.", "The pen isn't Amy's."],
+        answer: [2, 0, 1],
+      },
+      spell: {
+        title: '거울 속 유령 글자', kind: 'spell',
+        rounds: [{ pic: '🖊️', word: 'PEN', extra: 'TAO' }, { pic: '🧢', word: 'CAP', extra: 'OEB' }, { pic: '🎒', word: 'BAG', extra: 'DPE' }],
+      },
+    },
+    hints: (g) => {
+      if (!g.flag('owner')) return '분실물 상자! 영어 단서를 읽고 주인을 찾아 줘.';
+      if (!g.flag('hall')) return '복도 열쇠로 오른쪽 문을!';
+      if (!g.flag('spell')) return '거울 속 유령 글자를 그림 이름 순서대로 잡아!';
+      if (!g.got('q2') || !g.got('q4')) return '선생님 책상이랑 쓰레기통도 살펴봐!';
+      if (!g.quizDone(4)) return '가방 속 쪽지를 눌러 봐!';
+      if (!g.flag('locker')) return '다이얼을 돌려 쪽지 그림이 빨간 바늘에 올 때 딸깍!';
+      return '종탑 열쇠로 계단 문을!';
+    },
+  },
+
+  /* ---------------- 10마을 · 뒤죽박죽 야시장 (Lesson 5 Let's Go Shopping) ----------------
+     새로 나오는 것: 영어로 말한 값만큼 동전 내기, 뒤죽박죽 마녀(퀴즈 + 카드 짝 맞추기) */
+  {
+    id: 'market',
+    village: 10,
+    name: '뒤죽박죽 야시장',
+    code: '🍡🌭🍙🧃',
+    codeType: 'symbol',
+    tokens: R10_TOK,
+    music: 'v5',
+    bossName: '뒤죽박죽 마녀',
+    bossPic: 'witch',
+    bossSfx: 'witch',
+    bossFinale: 'memory',
+    bossPairs: [{ e: '🧢', w: 'cap' }, { e: '🧦', w: 'socks' }, { e: '👟', w: 'shoes' }, { e: '🎒', w: 'bag' }, { e: '🖊️', w: 'pen' }, { e: '👓', w: 'glasses' }],
+    bossFinaleText: '"꺄하하! 이번엔 카드를 뒤죽박죽!"',
+    bossWinText: '마녀가 국자를 툭 떨어뜨리고 털썩 주저앉았다!',
+    items: {
+      q1: { icon: '📜', name: '쪽지 1', quiz: 0 },
+      q2: { icon: '📜', name: '쪽지 2', quiz: 1 },
+      q3: { icon: '📜', name: '쪽지 3', quiz: 2 },
+      q4: { icon: '📜', name: '쪽지 4', quiz: 3 },
+      wallet: { icon: '👛', name: '동전 지갑' },
+    },
+    views: [
+      {
+        img: 'assets/rooms/room10a.jpg',
+        spots: [
+          {
+            id: 'snack', rect: R10A.snack,
+            click: (g) => {
+              if (g.flag('paid')) return g.fun(['간식 포장마차다.', '꼬치 냄새가 솔솔… 꼬르륵.', { e: '🍢', t: '꼬치가 혼자 빙글빙글 돌며 노릇노릇 익는다!' }]);
+              if (!g.has('wallet')) return g.locked('너구리 사장님이 손을 내민다. 돈이 없다…');
+              g.puzzle('coins', () => { g.set('paid'); g.give('q1', '"고마워요!" 너구리 사장님이 간식 봉투에 쪽지를 넣어 주었다!'); });
+            },
+          },
+          { id: 'hats', rect: R10A.hats, click: (g) => g.once('hats', () => g.give('q2', '모자 가게 생선 모자 속에 쪽지가 있다!'), ['모자 가게인데 생선이 진열돼 있다…', '생선을 머리에 써 봤다. 비린내!', { e: '🐟', t: '생선 모자가 파닥파닥! 머리 위에서 춤을 춘다!' }]) },
+          { id: 'gacha', rect: R10A.gacha, click: (g) => g.once('gacha', () => { g.sound('gumball'); g.give('q3', '드르륵! 뽑기 캡슐 속에 쪽지가 들어 있다!'); }, ['알록달록 뽑기 기계다.', '손잡이를 돌렸다. …빈 캡슐이다.', { e: '🦖', t: '캡슐에서 미니 공룡이 튀어나와 "어흥(작게)" 했다!' }]) },
+          { id: 'lantern', rect: R10A.lantern, click: (g) => g.once('lantern', () => g.give('wallet', '등불 상자 밑에 동전 지갑이 떨어져 있다!'), ['나무 상자 위 등불이다.', '등불에 손을 대니 따뜻하다.', { e: '🏮', t: '등불이 둥실 떠오르더니 하늘로 날아갔다! 잘 가~' }]) },
+          { id: 'shoes', rect: R10A.shoes, click: (g) => g.once('shoes', () => g.give('q4', '신발 가게 케이크 상자 밑에 쪽지가 있다!'), ['신발 가게인데 케이크가 진열돼 있다…', '케이크를 신어 볼까…? 아니다.', { e: '🎂', t: '케이크 신발을 신고 한 발짝! 크림이 철퍽!' }]) },
+          {
+            id: 'gate', rect: R10A.gate,
+            click: (g) => {
+              if (g.flag('gate')) return g.view(1);
+              g.openLock({ title: '마녀의 탑 문', chars: FOODS, code: R10_TOK, onOpen: () => { g.set('gate'); g.sound('creak'); g.say('끼이익~ 마녀의 탑 문이 열렸다!', 'unlock'); setTimeout(() => g.view(1), 700); } });
+            },
+          },
+        ],
+      },
+      {
+        img: 'assets/rooms/room10b.jpg',
+        need: { flag: 'gate', text: '마녀의 탑 문이 잠겨 있다.' },
+        spots: [
+          { id: 'stairs', rect: R10B.stairs, click: (g) => g.view(0) },
+          { id: 'cauldron', rect: R10B.cauldron, fun: ['부글부글 끓는 가마솥이다.', '가마솥 냄새를 맡았다. 딸기 맛 수프…?', { e: '🫧', t: '가마솥에서 비눗방울이 퐁퐁퐁! 무지개색이다!' }] },
+          {
+            id: 'witch', rect: R10B.witch, pic: 'assets/ui/witch.webp',
+            click: (g) => g.boss(() => g.escape()),
+          },
+          { id: 'shelf', rect: R10B.shelf, click: (g) => g.star('마녀의 책 사이에 황금 별이 있었다!', ['마녀의 책장이다. 『뒤죽박죽 마법 100가지』…', '책을 꺼냈더니 혼자 거꾸로 뒤집혀 다시 꽂혔다!', { e: '📕', t: '책이 날개처럼 펄럭이며 날아올랐다! 파닥파닥!' }]) },
+          { id: 'window', rect: R10B.window, fun: ['둥근 창밖으로 밤하늘이 보인다.', '저 멀리 지나온 마을들이 반짝인다.', { e: '🌠', t: '별똥별이 창문을 똑똑 두드리고 지나갔다!' }] },
+        ],
+      },
+    ],
+    puzzles: {
+      coins: {
+        title: '간식 포장마차', kind: 'coins', who: '🦝',
+        rounds: [{ e: '🍡', say: "It's seven hundred won.", price: 700 }, { e: '🧃', say: "It's five hundred fifty won.", price: 550 }, { e: '🌭', say: "It's nine hundred won.", price: 900 }],
+      },
+    },
+    hints: (g) => {
+      if (!g.got('wallet')) return '나무 상자 위 등불 밑을 봐!';
+      if (!g.flag('paid')) return '너구리 사장님이 말하는 값만큼 동전을!';
+      if (!g.got('q2') || !g.got('q3') || !g.got('q4')) return '모자 가게, 뽑기 기계, 신발 가게도 살펴봐!';
+      if (!g.quizDone(4)) return '가방 속 쪽지를 눌러 봐!';
+      if (!g.flag('gate')) return '쪽지 간식 순서대로 탑 문 자물쇠를!';
+      return '마녀를 눌러서 꿈나라를 되찾자!';
     },
   },
 ];
