@@ -3,12 +3,12 @@
 //  방 그림 조사 · 가방 · 아이템 쓰기 · 퀴즈 자물쇠 · 순서 퍼즐
 //  요정 힌트 · 꾸미기 · 오프닝 · 엔딩 · 저장
 // =============================================================
-import { ROOMS, JOKE_TOTAL } from './rooms.js?v=14';
-import { QUESTIONS, QUIZ_SETTINGS } from './questions.js?v=14';
-import { HATS, CAPES } from './player.js?v=14';
-import { Avatar } from './avatar.js?v=14';
-import { Sound, Music } from './sound.js?v=14';
-import { Net, ONLINE } from './net.js?v=14';
+import { ROOMS, JOKE_TOTAL } from './rooms.js?v=15';
+import { QUESTIONS, QUIZ_SETTINGS } from './questions.js?v=15';
+import { HATS, CAPES } from './player.js?v=15';
+import { Avatar } from './avatar.js?v=15';
+import { Sound, Music } from './sound.js?v=15';
+import { Net, ONLINE } from './net.js?v=15';
 const MUSIC_KEYS = ['title', 'v1', 'v2', 'v3', 'v4', 'v5', 'boss', 'ending'];
 
 const $ = (id) => document.getElementById(id);
@@ -112,14 +112,35 @@ const game = {
 function freshRoomState() {
   return { flags: new Set(), once: new Set(), got: new Set(), bag: [], quiz: {}, view: 0, sel: null, boss: 0, fun: {}, t0: game.time, w0: game.wrong };
 }
-function save() {
+// 마을 안에서 한 일(가방·스위치·쪽지 등)도 같이 저장 → 새로고침해도 그 자리에서 이어 함
+function packRS(rs) {
+  if (!rs || rs.escaped || !(game.state === 'play' || game.state === 'popup')) return null;
+  return {
+    room: game.room, flags: [...rs.flags], once: [...rs.once], got: [...rs.got], bag: rs.bag.slice(), quiz: rs.quiz,
+    view: rs.view, boss: rs.boss, fun: rs.fun, cool: rs.cool || {}, t0: rs.t0, w0: rs.w0,
+  };
+}
+function unpackRS(o) {
+  const rs = freshRoomState();
+  rs.flags = new Set(o.flags || []); rs.once = new Set(o.once || []); rs.got = new Set(o.got || []);
+  rs.bag = Array.isArray(o.bag) ? o.bag.filter((k) => room().items[k]) : [];
+  rs.quiz = o.quiz || {}; rs.view = o.view | 0; rs.boss = o.boss | 0; rs.fun = o.fun || {}; rs.cool = o.cool || {};
+  rs.t0 = o.t0 || 0; rs.w0 = o.w0 | 0;
+  if (!views()[rs.view] || (rs.view && !canEnterQuiet(rs.view, rs))) rs.view = 0;
+  return rs;
+}
+function saveLocal() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       room: game.room, keys: game.keys, stars: game.stars, wrong: game.wrong, time: Math.floor(game.time),
       hatsOpen: game.hatsOpen, hat: game.hat, cape: game.cape,
       seals: game.seals, jokes: game.jokes, bestCombo: game.bestCombo, flash: game.flash, stampRun: game.stampRun | 0,
+      rs: packRS(game.rs),
     }));
   } catch (e) { /* 저장 안 되는 환경 */ }
+}
+function save() {
+  saveLocal();
   pushLater();
 }
 // ---- 서버 저장 (로그인했을 때) ----
@@ -403,11 +424,12 @@ const views = (r = room()) => r.views || [{ img: r.img, spots: r.spots, darks: r
 const curView = () => views()[game.rs.view];
 
 const musicOf = (r) => r.music || 'v' + (((r.village - 1) % 5) + 1);
-function startRoom(i) {
+function startRoom(i, keep) {
   popKind = null;
   hintAt = -99;
   game.room = i;
   game.rs = freshRoomState();
+  if (keep && keep.room === i) { try { game.rs = unpackRS(keep); } catch (e) { game.rs = freshRoomState(); } }
   const r = room();
   $('rNum').textContent = `${r.village}마을`;
   $('rName').textContent = r.name;
@@ -453,6 +475,7 @@ function renderView(instant) {
   $('navR').classList.toggle('hidden', n < 2 || game.rs.view === n - 1);
   renderDarks();
 }
+function canEnterQuiet(n, rs = game.rs) { const v = views()[n]; return !(v && v.need && !rs.flags.has(v.need.flag)); }
 function canEnter(n) {
   const v = views()[n];
   if (v && v.need && !game.rs.flags.has(v.need.flag)) { say(v.need.text, 'locked'); return false; }
@@ -467,6 +490,7 @@ function goView(d) {
   game.rs.view = nv;
   Sound.step();
   renderView(false);
+  saveLocal();
 }
 $('navL').addEventListener('click', () => goView(-1));
 $('navR').addEventListener('click', () => goView(1));
@@ -538,17 +562,18 @@ function api(el) {
     has: (id) => rs.bag.includes(id),
     got: (id) => rs.got.has(id),
     flag: (f) => rs.flags.has(f),
-    set: (f) => { rs.flags.add(f); renderDarks(); },
+    set: (f) => { rs.flags.add(f); renderDarks(); saveLocal(); },
     give: (id, text) => {
       if (!rs.bag.includes(id)) rs.bag.push(id);
       rs.got.add(id);
       renderBag(id);
+      saveLocal();
       say(text, 'item');
       if (avatar) avatar.react('wave');
       const slot = document.querySelector(`#bag .slot[data-id="${id}"]`);
       if (slot) { const [x, y] = centerOf(slot); sparkle(x, y, 16); }
     },
-    take: (id) => { rs.bag = rs.bag.filter((k) => k !== id); if (rs.sel === id) rs.sel = null; renderBag(); },
+    take: (id) => { rs.bag = rs.bag.filter((k) => k !== id); if (rs.sel === id) rs.sel = null; renderBag(); saveLocal(); },
     say: (text, snd = 'search') => say(text, snd),
     locked: (text) => {
       say(text, 'locked');
@@ -572,8 +597,8 @@ function api(el) {
     openOrder: (id, done) => openPuzzle(id, done),
     puzzle: (id, done) => openPuzzle(id, done),
     boss: (done) => openBossQuiz(done),
-    view: (n) => { if (!canEnter(n)) return; game.rs.view = n; Sound.step(); renderView(false); },
-    gives: (ids, text) => { ids.forEach((id) => { if (!rs.bag.includes(id)) rs.bag.push(id); rs.got.add(id); }); renderBag(ids[ids.length - 1]); say(text, 'item'); if (avatar) avatar.react('wave'); },
+    view: (n) => { if (!canEnter(n)) return; game.rs.view = n; Sound.step(); renderView(false); saveLocal(); },
+    gives: (ids, text) => { ids.forEach((id) => { if (!rs.bag.includes(id)) rs.bag.push(id); rs.got.add(id); }); renderBag(ids[ids.length - 1]); saveLocal(); say(text, 'item'); if (avatar) avatar.react('wave'); },
     glowAt: (x, y) => { const rb = $('room').getBoundingClientRect(); const k = rb.width / 1024; sparkle(rb.left + x * 10.24 * k, rb.top + y * 5.76 * k, 30, ['#fff3a0', '#ffffff', '#ffd84a'], 220); },
     star: (text, elseText) => {
       if (game.stars[vIndex()]) return Array.isArray(elseText) ? doFun((el && el.dataset.id) || 'star', elseText) : say(elseText);
@@ -931,6 +956,7 @@ function chooseAnswer(bi) {
     if (quiz.boss) {
       game.rs.boss++;
       bossHearts();
+      saveLocal();
       setTimeout(() => Sound.bossHit(), 150);
       $('pop').classList.add('hit');
       $('popPic').classList.add('hurt');
@@ -949,6 +975,7 @@ function chooseAnswer(bi) {
     }
     const itemId = quiz.itemId;
     game.rs.quiz[itemId] = true;
+    saveLocal();
     setTimeout(() => {
       if (popKind !== 'quiz') return;
       const r = room();
@@ -965,10 +992,12 @@ function chooseAnswer(bi) {
     hideCombo();
     game.wrong++;
     updateHUD();
+    saveLocal();
     if (avatar) avatar.react('sad');
     if (!quiz.boss && quiz.itemId) {
       game.rs.cool = game.rs.cool || {};
       game.rs.cool[quiz.itemId] = game.time + QUIZ_COOL;
+      saveLocal();
       setTimeout(() => renderBag(), 1400);
       setTimeout(() => { if (game.state === 'play' || game.state === 'popup') renderBag(); }, (QUIZ_COOL + 0.3) * 1000);
     }
@@ -2004,6 +2033,8 @@ function escapeRoom() {
     ${unlock ? `<div class="tile clear-reward"><span class="ti">${unlock.icon}</span><span>새 모자 · ${unlock.name}</span></div>` : ''}
     <div class="btns"><button id="btnNext" class="btn big">${last ? '꿈에서 깨기' : '다음 마을로 ▶'}</button></div>`);
   game.stampRun = (game.stampRun | 0) + got.filter(Boolean).length;
+  // 탈출 화면에서 창을 닫아도 다음 마을부터 이어 하도록
+  if (!last) { const k = game.room; game.room = k + 1; saveLocal(); game.room = k; }
   if (ME.id) classOrder(vi);
   document.querySelectorAll('.seal').forEach((el, i) => setTimeout(() => {
     if (popKind !== 'clear') return;
@@ -2236,9 +2267,16 @@ $('btnContinue').addEventListener('click', () => {
   Sound.click();
   // 서버 기록과 이 크롬북 기록 중 더 많이 간 쪽에서 이어 하기
   const sv = ME.id && ME.p ? fromServer(ME.p) : null, lc = loadSave();
-  newGame(sv && lc ? ((lc.room | 0) > sv.room ? lc : sv) : (sv || lc));
+  const from = sv && lc ? ((lc.room | 0) >= sv.room ? lc : sv) : (sv || lc);
+  newGame(from);
+  const keep = from && from.rs && from.rs.room === game.room ? from.rs : null;
+  const pt = PARTS.find((q) => q.n > 1 && q.from === game.room);
   game.state = 'transition';
-  fadeTo(() => { if (game.room >= ROOMS.length) showSoon(); else startRoom(game.room); });
+  fadeTo(() => {
+    if (game.room >= ROOMS.length) return showSoon();
+    if (pt && !keep && !game.time) { if (avatar) avatar.mount($('avatarBox')); return playScenes(pt.open, () => startRoom(game.room)); }
+    startRoom(game.room, keep);
+  });
 });
 
 /* =============================================================
@@ -2255,7 +2293,7 @@ let lastSec = -1;
 function frame(dt) {
   if (game.state === 'play' || game.state === 'popup') game.time += dt;
   const sec = Math.floor(game.time);
-  if (sec !== lastSec) { lastSec = sec; $('timeTxt').textContent = fmtTime(game.time); }
+  if (sec !== lastSec) { lastSec = sec; $('timeTxt').textContent = fmtTime(game.time); if (sec % 10 === 0 && (game.state === 'play' || game.state === 'popup')) saveLocal(); }
   if (avatar && (game.state === 'play' || game.state === 'popup' || game.state === 'ending' || game.state === 'transition')) {
     avatar.fit(avatar.canvas.parentElement);
     avatar.update(dt);
