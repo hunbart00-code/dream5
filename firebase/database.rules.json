@@ -43,7 +43,7 @@
           "n": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000" },
           "b": {
             ".validate": "newData.hasChildren(['t', 'w', 's'])",
-            "t": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000" },
+            "t": { ".validate": "newData.isNumber() && newData.val() >= 240 && newData.val() <= 10000000" },
             "w": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
             "s": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5" },
             "$o": { ".validate": false }

@@ -452,3 +452,67 @@ button.slot.sel { border-color: #a77bff; background: #f4eeff; box-shadow: 0 3px 
 .trow .tb { display: flex; gap: 8px; justify-content: flex-end; }
 .trow .tb .btn { height: 36px; padding: 0 12px; font-size: 16px; border-radius: 10px; }
 .trow .tb .btn.warn { color: var(--red); }
+
+/* =============================================================
+   새 자물쇠·퍼즐 (화살표 · 패턴 · 종 · 톱니 · 조각 · 거울)
+   ============================================================= */
+#pop.cooling .btn, #pop.cooling .bellbtn, #pop.cooling .boardbtn, #pop.cooling .cloudbtn { filter: grayscale(0.6); }
+button.slot.cool { opacity: 0.45; filter: blur(0.6px) grayscale(0.5); }
+.slot .digit svg { display: block; }
+.digit-big .dotsvg { display: block; }
+.tok-arrow, .tok-symbol { line-height: 1; }
+.bell-tok { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: var(--c); color: #fff; font-size: 16px; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); }
+.bell-tok.big { width: 150px; height: 150px; font-size: 64px; box-shadow: inset 0 -10px 0 rgba(0, 0, 0, 0.12); }
+
+/* 입력한 칸 표시 (화살표·종 공용) */
+.aslots { left: 0; top: 0; width: 712px; height: 76px; gap: 14px; }
+.aslots i { width: 66px; height: 66px; border-radius: 16px; background: #f1ecff; border: 3px dashed #cbbcf5; font-style: normal; font-size: 38px; display: flex; align-items: center; justify-content: center; color: #fff; }
+.aslots i.on { border-style: solid; border-color: #a77bff; background: #a77bff; }
+.arrowface, .bellface { left: 0; top: 0; width: 712px; height: 428px; }
+.arrowface > *, .bellface > *, .patface > * { position: absolute; }
+.dpad { left: 212px; top: 104px; width: 288px; height: 288px; }
+.dpad .ab { position: absolute; width: 96px; height: 96px; font-size: 46px; border-radius: 22px; padding: 0; }
+.dcore { left: 96px; top: 96px; width: 96px; height: 96px; border-radius: 50%; background: radial-gradient(circle, #e8dcff, #c9b5ff); }
+
+.patface { left: 206px; top: 0; width: 300px; height: 300px; border-radius: 26px; background: linear-gradient(180deg, #3b2f7a, #241c55); box-shadow: inset 0 0 0 8px #6d5bc7, 0 8px 0 rgba(40, 20, 90, 0.3); touch-action: none; }
+.patlines { left: 0; top: 0; width: 300px; height: 300px; pointer-events: none; }
+.pdot { width: 70px; height: 70px; margin: -35px 0 0 -35px; border: none; background: transparent; cursor: pointer; padding: 0; touch-action: none; }
+.pdot i { position: absolute; left: 22px; top: 22px; width: 26px; height: 26px; border-radius: 50%; background: #d9d2f2; transition: transform 0.12s, background 0.12s; }
+.pdot.on i { background: #ffd84a; transform: scale(1.35); box-shadow: 0 0 14px #fff3a0; }
+.patbtns { left: 0; top: 322px; width: 712px; height: 84px; gap: 18px; }
+.patbtns .btn { width: 150px; }
+
+.bellrow { left: 0; top: 112px; width: 712px; height: 300px; gap: 12px; align-items: flex-end; }
+.bellbtn { position: relative; width: 84px; height: var(--h); border: none; border-radius: 18px 18px 14px 14px; background: var(--c); cursor: pointer; box-shadow: inset 0 -12px 0 rgba(0, 0, 0, 0.14), 0 6px 0 rgba(60, 40, 110, 0.2); font-family: inherit; padding: 0; }
+.bellbtn i { position: absolute; left: 50%; top: 12px; width: 26px; height: 26px; margin-left: -13px; border-radius: 50%; background: rgba(255, 255, 255, 0.55); }
+.bellbtn span { position: absolute; left: 0; right: 0; bottom: 18px; font-size: 30px; color: #fff; text-shadow: 0 2px 3px rgba(0, 0, 0, 0.3); white-space: nowrap; }
+.bellbtn.lit { animation: bellring 0.5s; }
+@keyframes bellring { 0% { transform: rotate(0); } 25% { transform: rotate(-6deg); } 50% { transform: rotate(5deg); } 75% { transform: rotate(-3deg); } 100% { transform: rotate(0); } }
+
+.gearbox { left: 36px; top: 40px; width: 640px; height: 300px; }
+.gear { cursor: pointer; }
+.gear .rot { transition: transform 0.35s ease; }
+.gear .teeth rect, .gear circle { fill: #c49a5c; stroke: #8a6a3d; stroke-width: 3; }
+.gear .hub { fill: #f3e2c0; }
+.gear .arrow { fill: #ff6b6b; stroke: #b33a3a; stroke-width: 2; }
+.gear:hover circle { fill: #d4aa6c; }
+
+.tileboard { left: 206px; top: 40px; width: 300px; height: 300px; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 6px #fff, 0 8px 0 6px rgba(110, 80, 170, 0.2); }
+.tile9 { position: absolute; border: 1px solid rgba(255, 255, 255, 0.7); background-repeat: no-repeat; cursor: pointer; transition: transform 0.25s ease; padding: 0; }
+.tileboard.done .tile9 { border-color: transparent; }
+
+.mirrorboard { left: 50%; top: 40px; transform: translateX(-50%); border-radius: 16px; overflow: hidden; background: radial-gradient(ellipse at 50% 40%, #3b2f7a 0%, #1d1747 80%); box-shadow: inset 0 0 0 6px #6d5bc7, 0 8px 0 rgba(40, 20, 90, 0.3); }
+.mirrorboard > * { position: absolute; }
+.mcell { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
+.mcell.blk { background: repeating-linear-gradient(45deg, #5a4a9a 0 8px, #4a3c86 8px 16px); }
+.mcell.mir { border: none; background: rgba(255, 255, 255, 0.06); cursor: pointer; padding: 0; }
+.mcell.mir:hover { background: rgba(255, 255, 255, 0.14); }
+.mcell.mir i { position: absolute; left: 50%; top: 8px; width: 10px; height: 56px; margin-left: -5px; border-radius: 5px; background: linear-gradient(90deg, #e8f6ff, #9fd4ff); box-shadow: 0 0 8px #bfe6ff; transform: rotate(45deg); transition: transform 0.2s; }
+.mcell.mir.back i { transform: rotate(-45deg); }
+.msrc, .mtgt { display: flex; align-items: center; justify-content: center; font-size: 40px; z-index: 2; }
+.mtgt.hit { animation: litup 0.6s infinite alternate; }
+.mbeam { left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+.paper .flipbtn { position: absolute; right: 12px; bottom: 10px; width: 52px; height: 44px; border-radius: 12px; font-size: 24px; padding: 0; }
+.paper.back { background: linear-gradient(180deg, #fff9ec, #f6ead0); }
+.dpad > * { position: absolute; }
+.gearbox .goal { fill: #69db7c; stroke: #2f9e44; stroke-width: 2; }

@@ -13,7 +13,7 @@ const MUSIC_KEYS = ['title', 'v1', 'v2', 'v3', 'v4', 'v5', 'boss', 'ending'];
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const DEBUG = /[?&]debug\b/.test(location.search);
+const DEBUG = /[?&]debug\b/.test(location.search) && /^(localhost|127\.0\.0\.1|)$/.test(location.hostname);
 if (DEBUG) document.body.classList.add('debug');
 
 /* =============================================================
@@ -338,6 +338,7 @@ const curView = () => views()[game.rs.view];
 
 function startRoom(i) {
   popKind = null;
+  hintAt = -99;
   game.room = i;
   game.rs = freshRoomState();
   const r = room();
@@ -465,6 +466,10 @@ function api(el) {
     did: (key) => rs.once.has(key),
     note: (id, title) => openNote(id, title),
     openLock: (opt) => openLock(opt),
+    openArrowLock: (opt) => openArrowLock(opt),
+    openPatternLock: (opt) => openPatternLock(opt),
+    openBellLock: (opt) => openBellLock(opt),
+    ring: (n) => ring(n),
     openOrder: (id, done) => openPuzzle(id, done),
     puzzle: (id, done) => openPuzzle(id, done),
     boss: (done) => openBossQuiz(done),
@@ -510,8 +515,9 @@ function renderBag(newId) {
     if (!id) { h += '<div class="slot empty"></div>'; continue; }
     const it = r.items[id];
     const solved = it.quiz !== undefined && game.rs.quiz[id];
-    const digit = solved ? `<b class="digit">${r.code[it.quiz]}</b>` : '';
-    const cls = ['slot', id === newId ? 'new' : '', solved ? 'solved' : '', game.rs.sel === id ? 'sel' : ''].join(' ');
+    const digit = solved ? `<b class="digit">${tokHTML(tokList(r)[it.quiz], false, r)}</b>` : '';
+    const cool = !solved && it.quiz !== undefined && coolLeft(id) > 0 ? ' cool' : '';
+    const cls = ['slot', id === newId ? 'new' : '', solved ? 'solved' : '', game.rs.sel === id ? 'sel' : '', cool].join(' ');
     h += `<button class="${cls}" data-id="${id}"><span class="si">${it.icon}</span><span class="sl">${it.name}</span>${digit}</button>`;
   }
   bag.innerHTML = h;
@@ -552,8 +558,11 @@ function useBagItem(id, el) {
 }
 
 /* ---------- 요정 힌트 ---------- */
+let hintAt = -99;
 function showHint() {
   if (game.state !== 'play') return;
+  if (game.time - hintAt < 20) { if (avatar) avatar.react('wave'); return; }
+  hintAt = game.time;
   const r = room();
   const text = r.hints ? r.hints(api(null)) : '';
   if (!text) return;
@@ -580,6 +589,7 @@ function collectStar(text, el) {
    ============================================================= */
 let popKind = null, popClose = null;
 function openPop(kind, title, html, onClose) {
+  lockWait = 0;
   popKind = kind;
   popClose = onClose || null;
   Music.duck(kind.startsWith('quiz') && !kind.includes('boss'));
@@ -617,8 +627,22 @@ function openNote(noteId, title) {
   else if (n.kind === 'stars') inner = starMapSVG(n.on);
   else if (n.kind === 'words') inner = n.lines.map((l) => `<div class="note-line" style="color:${l.color || 'inherit'}">${l.t}</div>`).join('');
   else inner = `<div class="note-text" style="font-size:${n.size || 28}px">${n.text || ''}</div>`;
-  openPop('note', title, `<div class="paper ${n.kind || ''}">${inner}</div>`);
+  openPop('note', title, `<div class="paper ${n.kind || ''}">${inner}${n.back ? '<button class="btn flipbtn">↻</button>' : ''}</div>`);
   Sound.paper();
+  if (n.back) {
+    let side = 0;
+    const paper = $('popBody').querySelector('.paper');
+    const front = inner;
+    const back = n.back.lines ? n.back.lines.map((l) => `<div class="note-line">${l.t}</div>`).join('') : `<div class="note-text" style="font-size:${n.back.size || 28}px">${n.back.text}</div>`;
+    paper.querySelector('.flipbtn').addEventListener('click', () => {
+      side = 1 - side;
+      paper.classList.toggle('back', side === 1);
+      [...paper.children].forEach((c) => { if (!c.classList.contains('flipbtn')) c.remove(); });
+      paper.insertAdjacentHTML('afterbegin', side ? back : front);
+      paper.querySelectorAll('.note-line, .note-text').forEach((el) => fitText(el, parseFloat(getComputedStyle(el).fontSize), 16));
+      Sound.paper();
+    });
+  }
   document.querySelectorAll('#popBody .note-line, #popBody .note-text').forEach((el) => fitText(el, parseFloat(getComputedStyle(el).fontSize), 16));
   Sound.click();
 }
@@ -630,11 +654,33 @@ function starMapSVG(on) {
   const line = on.map((i) => `${pts[i].x * 4},${pts[i].y * 3.4}`).join(' ');
   return `<svg class="starmap" viewBox="0 0 400 340"><circle cx="200" cy="170" r="150" fill="none" stroke="#e8dcc0" stroke-width="3" stroke-dasharray="6 8"/><polyline points="${line}" fill="none" stroke="#f0b400" stroke-width="4" stroke-linejoin="round"/>${pts.map((p, i) => star(p, on.includes(i))).join('')}</svg>`;
 }
+// 퀴즈 카드가 알려 주는 것 (방마다 다름)
+const TOK_WORD = { digit: '숫자', arrow: '화살표', symbol: '그림', dot: '점', note: '음' };
+const BELLS = [['도', '#ff6b6b'], ['레', '#ffa94d'], ['미', '#ffd84d'], ['파', '#69db7c'], ['솔', '#4dabf7'], ['라', '#5c6fe0'], ['시', '#b48cff']];
+const tokType = (r = room()) => r.codeType || 'digit';
+const tokList = (r = room()) => r.tokens || String(r.code).split('');
+function dotSVG(on, size) {
+  let h = '';
+  for (let i = 0; i < 9; i++) {
+    const x = 20 + (i % 3) * 30, y = 20 + Math.floor(i / 3) * 30;
+    h += `<circle cx="${x}" cy="${y}" r="${i + 1 === +on ? 11 : 6}" fill="${i + 1 === +on ? '#ffd84a' : '#d9d2f2'}" stroke="${i + 1 === +on ? '#e0a800' : 'none'}" stroke-width="2"/>`;
+  }
+  return `<svg class="dotsvg" width="${size}" height="${size}" viewBox="0 0 100 100">${h}</svg>`;
+}
+function tokHTML(t, big, r = room()) {
+  const ty = tokType(r);
+  if (ty === 'dot') return dotSVG(t, big ? 170 : 34);
+  if (ty === 'note') { const b = BELLS.find((x) => x[0] === t) || BELLS[0]; return `<span class="bell-tok ${big ? 'big' : ''}" style="--c:${b[1]}">${t}</span>`; }
+  return `<span class="tok-${ty}">${t}</span>`;
+}
+function revealHTML(k, r = room()) {
+  return `<div class="digit-big">${tokHTML(tokList(r)[k], true, r)}</div><div class="digit-cap">${ORD[k]} ${TOK_WORD[tokType(r)]}</div>`;
+}
 const ORD = ['첫째', '둘째', '셋째', '넷째', '다섯째'];
 function openDigitNote(id) {
   const r = room();
   const k = r.items[id].quiz;
-  openPop('note', r.items[id].name, `<div class="paper"><div class="digit-big">${r.code[k]}</div><div class="digit-cap">${ORD[k]} 숫자</div></div>`);
+  openPop('note', r.items[id].name, `<div class="paper">${revealHTML(k, r)}</div>`);
   Sound.click();
 }
 
@@ -679,7 +725,16 @@ function newQuiz(extra) {
   quiz = Object.assign({ q, order, answered: false, hint: false }, extra);
   return quiz;
 }
+// 틀린 쪽지는 잠깐 못 엶 (찍기 막기)
+const QUIZ_COOL = 12;
+const coolLeft = (id) => Math.max(0, ((game.rs.cool && game.rs.cool[id]) || 0) - game.time);
 function openQuiz(itemId) {
+  if (coolLeft(itemId) > 0) {
+    say(`글씨가 흐려졌다… ${Math.ceil(coolLeft(itemId))}`, 'locked');
+    const el = document.querySelector(`#bag .slot[data-id="${itemId}"]`);
+    if (el) { el.classList.remove('wiggle'); void el.offsetWidth; el.classList.add('wiggle'); }
+    return;
+  }
   newQuiz({ itemId });
   const subject = (VILLAGES[vIndex()] && VILLAGES[vIndex()].subject) || '';
   openPop('quiz', `${room().items[itemId].name} · ${subject}`, quizHTML(quiz.q, quiz.order), () => { quiz = null; });
@@ -741,7 +796,7 @@ function chooseAnswer(bi) {
       if (popKind !== 'quiz') return;
       const r = room();
       const k = r.items[itemId].quiz;
-      $('popBody').innerHTML = `<div class="paper reveal"><div class="digit-big">${r.code[k]}</div><div class="digit-cap">${ORD[k]} 숫자</div></div>`;
+      $('popBody').innerHTML = `<div class="paper reveal">${revealHTML(k, r)}</div>`;
       $('pop').className = 'card note';
       popKind = 'note';
       renderBag(itemId);
@@ -752,8 +807,15 @@ function chooseAnswer(bi) {
     game.wrong++;
     updateHUD();
     if (avatar) avatar.react('sad');
+    if (!quiz.boss && quiz.itemId) {
+      game.rs.cool = game.rs.cool || {};
+      game.rs.cool[quiz.itemId] = game.time + QUIZ_COOL;
+      setTimeout(() => renderBag(), 1400);
+      setTimeout(() => { if (game.state === 'play' || game.state === 'popup') renderBag(); }, (QUIZ_COOL + 0.3) * 1000);
+    }
     if (quiz.boss) {
-      if (QUIZ_SETTINGS.bossResetOnWrong) { game.rs.boss = 0; bossHearts(); }
+      game.rs.boss = QUIZ_SETTINGS.bossResetOnWrong ? 0 : Math.max(0, game.rs.boss - 1);
+      bossHearts();
       Sound.yawn();
       setTimeout(() => {
         if (!popKind || !popKind.startsWith('quiz')) return;
@@ -788,49 +850,146 @@ function quizHint() {
   Sound.hint();
 }
 
-/* ---------- 자물쇠 (숫자 · 영어 글자) ---------- */
-const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+/* ---------- 자물쇠: 숫자 · 영어 글자 · 그림 (돌리는 칸) ---------- */
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+let lockWait = 0;   // 틀리면 잠깐 못 누름 (막 누르기 막기)
+function lockBusy() {
+  const left = lockWait - performance.now();
+  if (left > 0) { Sound.locked(); shakePop(); return true; }
+  return false;
+}
+function lockWrong() { Sound.locked(); shakePop(); lockWait = performance.now() + 2500; $('pop').classList.add('cooling'); setTimeout(() => $('pop').classList.remove('cooling'), 2500); }
+function lockRight(opt) {
+  Sound.unlock();
+  $('pop').classList.add('opened');
+  setTimeout(() => { closePop(); if (opt.onOpen) opt.onOpen(); }, 600);
+}
 function openLock(opt) {
-  const code = String(opt.code || room().code).toUpperCase();
-  const letters = opt.chars === 'letters';
-  const set = letters ? LETTERS : '0123456789';
-  const reels = code.split('').map(() => 0);
+  const set = Array.isArray(opt.chars) ? opt.chars : opt.chars === 'letters' ? LETTERS : '0123456789'.split('');
+  const code = Array.isArray(opt.code) ? opt.code : String(opt.code || room().code).toUpperCase().split('');
+  const reels = code.map(() => 0);
+  const kind = Array.isArray(opt.chars) ? ' symbols' : opt.chars === 'letters' ? ' letters' : '';
   const reelHTML = reels.map((_, i) => `
     <div class="reel" data-i="${i}">
       <button class="btn up" data-i="${i}">▲</button>
       <div class="num"><span>${set[0]}</span></div>
       <button class="btn down" data-i="${i}">▼</button>
     </div>`).join('');
-  openPop('lock' + (reels.length > 4 ? ' wide' : '') + (letters ? ' letters' : ''), opt.title || '자물쇠', `<div class="lockface"><div class="shackle"></div><div class="lockbody"><div class="reels row-center">${reelHTML}</div></div></div><div class="btns lockbtns"><button id="btnOpen" class="btn big">열기</button></div>`);
+  openPop('lock' + (reels.length > 4 ? ' wide' : '') + kind, opt.title || '자물쇠', `<div class="lockface"><div class="shackle"></div><div class="lockbody"><div class="reels row-center">${reelHTML}</div></div></div><div class="btns lockbtns"><button id="btnOpen" class="btn big">열기</button></div>`);
   const draw = () => document.querySelectorAll('.reel .num span').forEach((el, i) => { el.textContent = set[reels[i]]; });
   const n = set.length;
   document.querySelectorAll('.reel .up').forEach((b) => b.addEventListener('click', () => { const i = +b.dataset.i; reels[i] = (reels[i] + 1) % n; draw(); Sound.dial(); }));
   document.querySelectorAll('.reel .down').forEach((b) => b.addEventListener('click', () => { const i = +b.dataset.i; reels[i] = (reels[i] + n - 1) % n; draw(); Sound.dial(); }));
+  let done = false;
   $('btnOpen').addEventListener('click', () => {
-    if (reels.map((k) => set[k]).join('') === code) {
-      Sound.unlock();
-      $('pop').classList.add('opened');
-      setTimeout(() => { closePop(); if (opt.onOpen) opt.onOpen(); }, 600);
-    } else {
-      Sound.locked();
-      shakePop();
-    }
+    if (done || lockBusy()) return;
+    if (reels.every((k, i) => set[k] === code[i])) { done = true; lockRight(opt); } else lockWrong();
   });
 }
 
-/* ---------- 퍼즐 (창문 순서 · 판 순서 · 별 고르기 · 시계) ---------- */
+/* ---------- 화살표 자물쇠 ---------- */
+function openArrowLock(opt) {
+  const code = opt.code;
+  const seq = [];
+  openPop('arrows', opt.title || '화살표 자물쇠', `
+    <div class="arrowface">
+      <div class="aslots row-center">${code.map(() => '<i></i>').join('')}</div>
+      <div class="dpad">
+        <button class="btn ab" data-a="↑" style="left:96px;top:0">↑</button>
+        <button class="btn ab" data-a="←" style="left:0;top:96px">←</button>
+        <button class="btn ab" data-a="→" style="left:192px;top:96px">→</button>
+        <button class="btn ab" data-a="↓" style="left:96px;top:192px">↓</button>
+        <div class="dcore"></div>
+      </div>
+    </div>`);
+  const draw = () => document.querySelectorAll('.aslots i').forEach((el, i) => { el.textContent = seq[i] || ''; el.classList.toggle('on', !!seq[i]); });
+  let done = false;
+  document.querySelectorAll('.ab').forEach((b) => b.addEventListener('click', () => {
+    if (done || lockBusy()) return;
+    seq.push(b.dataset.a);
+    Sound.tone({ f: { '↑': 880, '→': 740, '↓': 587, '←': 659 }[b.dataset.a], d: 0.14, type: 'square', v: 0.06, lp: 2500 });
+    draw();
+    if (seq.length < code.length) return;
+    if (seq.every((a, i) => a === code[i])) { done = true; lockRight(opt); } else { setTimeout(() => { seq.length = 0; draw(); }, 350); lockWrong(); }
+  }));
+}
+
+/* ---------- 패턴 자물쇠 (점 9개 잇기) ---------- */
+function openPatternLock(opt) {
+  const code = opt.code.map(Number);
+  const seq = [];
+  const pos = (i) => ({ x: 50 + ((i - 1) % 3) * 100, y: 50 + Math.floor((i - 1) / 3) * 100 });
+  openPop('pattern', opt.title || '패턴 자물쇠', `
+    <div class="patface"><svg class="patlines" viewBox="0 0 300 300"></svg>
+      ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => `<button class="pdot" data-i="${i}" style="left:${pos(i).x}px;top:${pos(i).y}px"><i></i></button>`).join('')}
+    </div>
+    <div class="btns patbtns"><button id="btnPatClear" class="btn">지우기</button><button id="btnPatOk" class="btn big">열기</button></div>`);
+  const draw = () => {
+    document.querySelectorAll('.pdot').forEach((d) => d.classList.toggle('on', seq.includes(+d.dataset.i)));
+    $('popBody').querySelector('.patlines').innerHTML = seq.length > 1 ? `<polyline points="${seq.map((i) => `${pos(i).x},${pos(i).y}`).join(' ')}" fill="none" stroke="#ffd84a" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>` : '';
+  };
+  let down = false, done = false;
+  const add = (i) => { if (done || seq.includes(i)) return; seq.push(i); Sound.tone({ f: 523 + seq.length * 70, d: 0.12, type: 'sine', v: 0.1 }); draw(); };
+  document.querySelectorAll('.pdot').forEach((d) => {
+    d.addEventListener('pointerdown', (e) => { e.preventDefault(); down = true; add(+d.dataset.i); });
+    d.addEventListener('pointerenter', () => { if (down) add(+d.dataset.i); });
+  });
+  window.addEventListener('pointerup', () => { down = false; }, { once: false });
+  $('btnPatClear').addEventListener('click', () => { if (done) return; seq.length = 0; draw(); Sound.click(); });
+  $('btnPatOk').addEventListener('click', () => {
+    if (done || lockBusy()) return;
+    if (seq.length === code.length && seq.every((v, i) => v === code[i])) { done = true; lockRight(opt); } else { seq.length = 0; draw(); lockWrong(); }
+  });
+}
+
+/* ---------- 종 소리 자물쇠 (도레미…) ---------- */
+const BELL_F = { 도: 523.25, 레: 587.33, 미: 659.25, 파: 698.46, 솔: 783.99, 라: 880, 시: 987.77 };
+function ring(n) { const f = BELL_F[n]; Sound.tone({ f, d: 1.0, type: 'sine', v: 0.14 }); Sound.tone({ f: f * 2, d: 0.5, type: 'sine', v: 0.04 }); Sound.tone({ f: f * 3.01, d: 0.25, type: 'sine', v: 0.02 }); }
+function openBellLock(opt) {
+  const code = opt.code;
+  const seq = [];
+  openPop('bells', opt.title || '종', `
+    <div class="bellface">
+      <div class="aslots row-center">${code.map(() => '<i></i>').join('')}</div>
+      <div class="bellrow row-center">${BELLS.map(([n, c], i) => `<button class="bellbtn" data-n="${n}" style="--c:${c};--h:${150 - i * 9}px"><i></i><span>${n}</span></button>`).join('')}</div>
+    </div>`);
+  const draw = () => document.querySelectorAll('.aslots i').forEach((el, i) => {
+    el.textContent = seq[i] || '';
+    el.style.background = seq[i] ? BELLS.find((b) => b[0] === seq[i])[1] : '';
+    el.classList.toggle('on', !!seq[i]);
+  });
+  let done = false;
+  document.querySelectorAll('.bellbtn').forEach((b) => b.addEventListener('click', () => {
+    if (done || lockBusy()) return;
+    ring(b.dataset.n);
+    b.classList.remove('lit'); void b.offsetWidth; b.classList.add('lit');
+    seq.push(b.dataset.n);
+    draw();
+    if (seq.length < code.length) return;
+    if (seq.every((n, i) => n === code[i])) { done = true; setTimeout(() => lockRight(opt), 400); } else { setTimeout(() => { seq.length = 0; draw(); }, 500); setTimeout(lockWrong, 300); }
+  }));
+}
+
+/* ---------- 퍼즐: 순서 · 별 고르기 · 시계 · 톱니 · 조각 돌리기 · 거울 ---------- */
 function openPuzzle(id, done) {
   const pz = room().puzzles[id];
-  if (pz.kind === 'pick') return openPick(pz, done);
-  if (pz.kind === 'clock') return openClock(pz, done);
+  const k = pz.kind;
+  if (k === 'pick') return openPick(pz, done);
+  if (k === 'clock') return openClock(pz, done);
+  if (k === 'gears') return openGears(pz, done);
+  if (k === 'tiles') return openTiles(pz, done);
+  if (k === 'mirror') return openMirror(pz, done);
   return openOrder(pz, done);
 }
+let winGuard = 0;
 function puzzleWin(done) {
+  const tok = ++winGuard;
   const [x, y] = centerOf($('pop'));
   sparkle(x, y, 40, CONF, 300);
   Sound.unlock();
-  setTimeout(() => { closePop(); done(); }, 700);
+  setTimeout(() => { if (tok !== winGuard) return; closePop(); done(); }, 700);
 }
+// 순서 퍼즐: 끝까지 누른 다음에만 맞았는지 알려 줌 (한 칸씩 찍어 보기 막기)
 function openOrder(pz, done) {
   const seq = [];
   let inner;
@@ -845,7 +1004,7 @@ function openOrder(pz, done) {
   const dots = () => document.querySelectorAll('.seqdots i').forEach((d, k) => { d.className = k < seq.length ? 'on' : ''; d.style.background = k < seq.length ? (pz.buttons[seq[k]].color || '#ffd84d') : ''; });
   let busy = false;
   document.querySelectorAll('.cloudbtn, .boardbtn').forEach((b) => b.addEventListener('click', () => {
-    if (busy) return;
+    if (busy || lockBusy()) return;
     const i = +b.dataset.i;
     seq.push(i);
     b.classList.remove('lit');
@@ -853,34 +1012,32 @@ function openOrder(pz, done) {
     b.classList.add('lit');
     Sound.tone({ f: [523.25, 587.33, 659.25, 698.46, 783.99, 880, 987.77][seq.length - 1] || 1046.5, d: 0.25, type: 'triangle', v: 0.14 });
     dots();
-    const k = seq.length - 1;
-    if (seq[k] !== pz.answer[k]) {
-      busy = true;
-      setTimeout(() => { Sound.locked(); shakePop(); seq.length = 0; dots(); busy = false; }, 250);
-      return;
-    }
-    if (seq.length === pz.answer.length) { busy = true; puzzleWin(done); }
+    if (seq.length < pz.answer.length) return;
+    busy = true;
+    if (seq.every((v, k) => v === pz.answer[k])) { puzzleWin(done); return; }
+    setTimeout(() => { lockWrong(); seq.length = 0; dots(); busy = false; }, 300);
   }));
 }
 function openPick(pz, done) {
   const on = new Set();
   const btnHTML = pz.buttons.map((b, i) => `<button class="pickbtn" data-i="${i}" style="left:${b.x}%;top:${b.y}%"><i></i></button>`).join('');
   openPop('pick', pz.title, `<div class="board night">${btnHTML}<svg class="pick-lines" viewBox="0 0 100 100" preserveAspectRatio="none"></svg></div><div class="btns pickbtns"><button id="btnPickOk" class="btn big">확인</button></div>`);
-  const draw = () => {
-    document.querySelectorAll('.pickbtn').forEach((b, i) => b.classList.toggle('on', on.has(i)));
-    const pts = pz.answer.filter((i) => on.has(i)).map((i) => pz.buttons[i]);
-    $('popBody').querySelector('.pick-lines').innerHTML = pz.lines && pts.length === pz.answer.length && on.size === pz.answer.length
-      ? `<polyline points="${pz.answer.map((i) => `${pz.buttons[i].x},${pz.buttons[i].y}`).join(' ')}" fill="none" stroke="#fff3a0" stroke-width="0.8" />` : '';
-  };
+  const draw = () => document.querySelectorAll('.pickbtn').forEach((b, i) => b.classList.toggle('on', on.has(i)));
+  let won = false;
   document.querySelectorAll('.pickbtn').forEach((b) => b.addEventListener('click', () => {
+    if (won) return;
     const i = +b.dataset.i;
     if (on.has(i)) on.delete(i); else on.add(i);
     Sound.tone({ f: on.has(i) ? 1046.5 : 659.25, d: 0.15, type: 'sine', v: 0.1 });
     draw();
   }));
   $('btnPickOk').addEventListener('click', () => {
+    if (won || lockBusy()) return;
     const ok = on.size === pz.answer.length && pz.answer.every((i) => on.has(i));
-    if (ok) { draw(); puzzleWin(done); } else { Sound.locked(); shakePop(); }
+    if (!ok) return lockWrong();
+    won = true;
+    if (pz.lines) $('popBody').querySelector('.pick-lines').innerHTML = `<polyline points="${pz.answer.map((i) => `${pz.buttons[i].x},${pz.buttons[i].y}`).join(' ')}" fill="none" stroke="#fff3a0" stroke-width="0.8" />`;
+    puzzleWin(done);
   });
 }
 function openClock(pz, done) {
@@ -894,12 +1051,107 @@ function openClock(pz, done) {
     document.querySelector('.clockface').dataset.t = `${h % 12}:${m}`;
   };
   draw();
-  $('btnHour').addEventListener('click', () => { h = (h % 12) + 1; draw(); Sound.dial(); });
-  $('btnMin').addEventListener('click', () => { m = (m + 5) % 60; draw(); Sound.dial(); });
+  let won = false;
+  $('btnHour').addEventListener('click', () => { if (won) return; h = (h % 12) + 1; draw(); Sound.tick(); });
+  $('btnMin').addEventListener('click', () => { if (won) return; m = (m + 5) % 60; draw(); Sound.tick(); });
   $('btnClockOk').addEventListener('click', () => {
-    if ((h % 12) === (pz.answer[0] % 12) && m === pz.answer[1]) puzzleWin(done);
-    else { Sound.locked(); shakePop(); }
+    if (won || lockBusy()) return;
+    if ((h % 12) === (pz.answer[0] % 12) && m === pz.answer[1]) { won = true; puzzleWin(done); } else lockWrong();
   });
+}
+// 톱니 맞추기: 누르면 그 톱니와 맞물린 옆 톱니가 함께 돎. 화살표가 모두 위를 보면 성공
+function gearSVG(teeth, r) {
+  let t = '';
+  for (let i = 0; i < teeth; i++) t += `<rect x="-9" y="${-r - 14}" width="18" height="20" rx="4" transform="rotate(${(360 / teeth) * i})" />`;
+  return `<g class="teeth">${t}</g><circle r="${r}" /><circle class="hub" r="${r * 0.32}" /><path class="arrow" d="M0,${-r * 0.92} L${r * 0.2},${-r * 0.55} L${-r * 0.2},${-r * 0.55} Z" />`;
+}
+function openGears(pz, done) {
+  const st = pz.start.slice();
+  const n = st.length;
+  const W = 640, gx = (i) => W / 2 + (i - (n - 1) / 2) * 172;
+  openPop('gears', pz.title, `<svg class="gearbox" viewBox="0 0 ${W} 300">${st.map((_, i) => `<path class="goal" d="M${gx(i)},44 l14,22 h-28 z" /><g class="gear" data-i="${i}" transform="translate(${gx(i)},160)"><g class="rot" style="transform:rotate(${st[i] * 90}deg)">${gearSVG(10, 62)}</g></g>`).join('')}</svg>`);
+  let won = false;
+  const draw = () => document.querySelectorAll('.gear .rot').forEach((g, i) => { g.style.transform = `rotate(${st[i] * 90}deg)`; });
+  const turns = st.map(() => 0);
+  document.querySelectorAll('.gear').forEach((g) => g.addEventListener('click', () => {
+    if (won) return;
+    const i = +g.dataset.i;
+    [i - 1, i, i + 1].forEach((j) => { if (j >= 0 && j < n) { st[j]++; turns[j]++; } });
+    document.querySelectorAll('.gear .rot').forEach((el, j) => { el.style.transform = `rotate(${(pz.start[j] + turns[j]) * 90}deg)`; });
+    Sound.clunk();
+    if (st.every((v) => v % 4 === 0)) { won = true; setTimeout(() => puzzleWin(done), 450); }
+  }));
+}
+// 조각 돌리기: 그림 조각을 눌러 돌려서 원래 그림 맞추기
+function openTiles(pz, done) {
+  const n = pz.n || 3, S = 300 / n;
+  const rot = pz.start.slice();
+  const [cx, cy, cw, ch] = pz.crop;          // 원본 그림에서 쓸 부분 (%)
+  const bw = 300 * 100 / cw, bh = 300 * 100 / ch;
+  const tiles = rot.map((r, i) => {
+    const tx = (i % n) * S, ty = Math.floor(i / n) * S;
+    const bx = -(bw * cx / 100) - tx, by = -(bh * cy / 100) - ty;
+    return `<button class="tile9" data-i="${i}" style="left:${tx}px;top:${ty}px;width:${S}px;height:${S}px;background-image:url('${pz.img}');background-size:${bw}px ${bh}px;background-position:${bx}px ${by}px;transform:rotate(${r * 90}deg)"></button>`;
+  }).join('');
+  openPop('tiles', pz.title, `<div class="tileboard">${tiles}</div>`);
+  const turns = rot.map(() => 0);
+  let won = false;
+  document.querySelectorAll('.tile9').forEach((t) => t.addEventListener('click', () => {
+    if (won) return;
+    const i = +t.dataset.i;
+    rot[i] = (rot[i] + 1) % 4; turns[i]++;
+    t.style.transform = `rotate(${(pz.start[i] + turns[i]) * 90}deg)`;
+    Sound.tick();
+    if (rot.every((r) => r === 0)) { won = true; $('popBody').querySelector('.tileboard').classList.add('done'); setTimeout(() => puzzleWin(done), 500); }
+  }));
+}
+// 거울 퍼즐: 거울을 눌러 기울기를 바꿔 빛이 목표에 닿게 하기
+function openMirror(pz, done) {
+  const { w, h } = pz;
+  const C = 72;
+  const mir = {};
+  pz.mirrors.forEach((m) => { mir[m.x + ',' + m.y] = m.d; });
+  const blocks = new Set((pz.blocks || []).map((b) => b.x + ',' + b.y));
+  const cell = (x, y) => `left:${x * C}px;top:${y * C}px;width:${C}px;height:${C}px`;
+  let cells = '';
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const k = x + ',' + y;
+    if (mir[k] !== undefined) cells += `<button class="mcell mir" data-k="${k}" style="${cell(x, y)}"><i></i></button>`;
+    else if (blocks.has(k)) cells += `<div class="mcell blk" style="${cell(x, y)}"></div>`;
+    else cells += `<div class="mcell" style="${cell(x, y)}"></div>`;
+  }
+  const src = pz.source, tgt = pz.target;
+  openPop('mirror', pz.title, `<div class="mirrorboard" style="width:${w * C}px;height:${h * C}px">${cells}
+    <div class="msrc" style="${cell(src.x, src.y)}">${pz.srcIcon || '⭐'}</div><div class="mtgt" style="${cell(tgt.x, tgt.y)}">${pz.tgtIcon || '🔭'}</div>
+    <svg class="mbeam" viewBox="0 0 ${w * C} ${h * C}"></svg></div>`);
+  let won = false;
+  const trace = () => {
+    let x = src.x, y = src.y, [dx, dy] = src.dir;
+    const pts = [[x * C + C / 2, y * C + C / 2]];
+    let hit = false;
+    for (let step = 0; step < 60; step++) {
+      x += dx; y += dy;
+      if (x < 0 || y < 0 || x >= w || y >= h) { pts.push([(x - dx) * C + C / 2 + dx * C / 2, (y - dy) * C + C / 2 + dy * C / 2]); break; }
+      const k = x + ',' + y;
+      if (blocks.has(k)) { pts.push([x * C + C / 2 - dx * C / 2, y * C + C / 2 - dy * C / 2]); break; }
+      if (x === tgt.x && y === tgt.y) { pts.push([x * C + C / 2, y * C + C / 2]); hit = true; break; }
+      if (mir[k] !== undefined) {
+        pts.push([x * C + C / 2, y * C + C / 2]);
+        if (mir[k] === '/') [dx, dy] = [-dy, -dx]; else [dx, dy] = [dy, dx];
+      }
+    }
+    $('popBody').querySelector('.mbeam').innerHTML = `<polyline points="${pts.map((p) => p.join(',')).join(' ')}" fill="none" stroke="#fff3a0" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>`;
+    document.querySelectorAll('.mcell.mir').forEach((b) => { b.classList.toggle('back', mir[b.dataset.k] === '\\'); });
+    return hit;
+  };
+  trace();
+  document.querySelectorAll('.mcell.mir').forEach((b) => b.addEventListener('click', () => {
+    if (won) return;
+    const k = b.dataset.k;
+    mir[k] = mir[k] === '/' ? '\\' : '/';
+    Sound.tick();
+    if (trace()) { won = true; $('popBody').querySelector('.mtgt').classList.add('hit'); Sound.shimmer(); setTimeout(() => puzzleWin(done), 600); }
+  }));
 }
 
 /* ---------- 옷장 ---------- */
@@ -934,6 +1186,8 @@ $('btnSound').addEventListener('click', () => {
 
 /* ---------- 탈출 ---------- */
 function escapeRoom() {
+  if (game.rs.escaped) return;
+  game.rs.escaped = true;
   const vi = vIndex();
   game.keys[vi] = 1;
   updateHUD();
@@ -971,7 +1225,7 @@ async function showRank() {
   $('endRank').textContent = '…';
   const mine = { t: Math.floor(game.time), w: game.wrong, s: capesOpen() };
   ME.n = (ME.n | 0) + 1;
-  if (!ME.best || mine.t < ME.best.t || (mine.t === ME.best.t && mine.w < ME.best.w)) ME.best = mine;
+  if (mine.t >= 240 && (!ME.best || mine.t < ME.best.t || (mine.t === ME.best.t && mine.w < ME.best.w))) ME.best = mine;
   await pushNow(true);
   const all = await Net.all();
   if (!all) { $('endRank').textContent = '-'; return; }

@@ -21,6 +21,13 @@ const R5B = {
   boss: [43, 39, 14, 42], curtain: [81, 12, 15, 78], clock: [25, 28, 9, 54], portal: [42, 21, 16, 18], carpet: [36, 85, 28, 15], arch: [3, 18, 15, 72],
 };
 
+// 마을마다 퀴즈 쪽지가 알려 주는 것 (숫자 대신 화살표·그림·점·음)
+const R2_TOK = ['↑', '→', '↑', '←'];
+const CANDY = ['🍭', '🍩', '🍪', '🧁', '🍬', '🍫'];
+const R3_TOK = ['🍩', '🍭', '🧁', '🍪'];
+const R4_TOK = [7, 5, 3, 6, 9];
+const R5_TOK = ['솔', '미', '도', '미'];
+
 export const ROOMS = [
   /* ---------------- 1마을 · 구름 다락방 ---------------- */
   {
@@ -138,7 +145,9 @@ export const ROOMS = [
     village: 2,
     name: '시계탑 기계실',
     img: 'assets/rooms/room2.jpg',
-    code: '8264',
+    code: '↑→↑←',
+    codeType: 'arrow',
+    tokens: R2_TOK,
     dim: 'power',
     glows: [{ rect: [40, 0, 20, 26], on: 'power' }],
     items: {
@@ -183,11 +192,13 @@ export const ROOMS = [
         id: 'gears', rect: [68.5, 55, 15.5, 37],
         click: (g) => {
           if (g.flag('gears')) return g.say('톱니바퀴가 힘차게 돈다.');
+          const fix = () => g.puzzle('gears', () => { g.set('gears'); g.sound('machine'); g.say('철컥철컥! 톱니바퀴가 돌아가기 시작했다!'); });
+          if (g.flag('geared')) return fix();
           if (g.has('shiny')) {
             g.take('shiny');
-            g.set('gears');
-            g.sound('machine');
-            return g.say('딱 맞는다! 톱니바퀴가 돌아가기 시작했다!');
+            g.set('geared');
+            g.say('딱 맞는다! 그런데 톱니 방향이 엉망이다.', 'clunk');
+            return setTimeout(fix, 900);
           }
           if (g.has('gear')) return g.locked('녹이 슬어서 끼워지지 않는다.');
           g.locked('톱니 하나가 빠져 있다.');
@@ -215,7 +226,7 @@ export const ROOMS = [
         click: (g) => {
           if (!g.flag('power')) return g.locked('화면이 꺼져 있다.');
           if (g.flag('open')) return g.say('초록불이 켜져 있다.');
-          g.openLock({ title: '숫자판', onOpen: () => { g.set('open'); g.say('삐빅! 철문 잠금이 풀렸다!', 'unlock'); } });
+          g.openArrowLock({ title: '화살표 판', code: R2_TOK, onOpen: () => { g.set('open'); g.say('삐빅! 철문 잠금이 풀렸다!', 'unlock'); } });
         },
       },
       {
@@ -244,6 +255,7 @@ export const ROOMS = [
     },
     puzzles: {
       clock: { title: '벽시계', kind: 'clock', start: [10, 10], answer: [3, 30] },
+      gears: { title: '톱니바퀴', kind: 'gears', start: [1, 3, 2] },
     },
     hints: (g) => {
       if (!g.flag('clock')) return g.flag('board') ? 'half past three = 3시 반! 벽시계를 맞춰 봐.' : '칠판에 뭔가 적혀 있어!';
@@ -251,12 +263,13 @@ export const ROOMS = [
       if (!g.flag('gears')) {
         if (!g.got('oil')) return '녹슨 톱니엔 기름이 필요해!';
         if (!g.got('shiny')) return '가방에서 톱니랑 기름통을 차례로 눌러 봐!';
-        return '반짝 톱니를 기계에 끼워 봐!';
+        if (!g.flag('geared')) return '반짝 톱니를 기계에 끼워 봐!';
+        return '톱니를 누르면 옆 톱니도 같이 돌아! 빨간 화살표를 모두 위로!';
       }
       if (!g.flag('power')) return '기계 옆 손잡이를 당겨 봐!';
       if (!g.got('q1') || !g.got('q2') || !g.got('q4')) return '선반, 창가, 전구… 쪽지가 더 있어!';
       if (!g.quizDone(4)) return '가방 속 쪽지를 눌러 봐!';
-      if (!g.flag('open')) return '쪽지 숫자를 차례대로 숫자판에!';
+      if (!g.flag('open')) return '쪽지 화살표를 차례대로 화살표 판에!';
       return '철문을 열고 나가자!';
     },
   },
@@ -267,7 +280,9 @@ export const ROOMS = [
     id: 'candy',
     village: 3,
     name: '과자 가게',
-    code: '5739',
+    code: '🍩🍭🧁🍪',
+    codeType: 'symbol',
+    tokens: R3_TOK,
     items: {
       q1: { icon: '📜', name: '쪽지 1', quiz: 0 },
       q2: { icon: '📜', name: '쪽지 2', quiz: 1 },
@@ -299,7 +314,10 @@ export const ROOMS = [
           },
           {
             id: 'display', rect: [22.5, 52, 17.5, 28],
-            click: (g) => g.once('display', () => g.give('q2', '케이크 받침 밑에 쪽지가 있다!'), '맛있어 보이지만 먹으면 안 된다.'),
+            click: (g) => {
+              if (g.flag('display')) return g.say('맛있어 보이지만 먹으면 안 된다.');
+              g.puzzle('cake', () => { g.set('display'); g.sound('ding'); g.give('q2', '진열장이 열리고 케이크 받침 밑에서 쪽지가 나왔다!'); });
+            },
           },
           {
             id: 'jars', rect: [20.5, 41, 18, 10.5],
@@ -337,7 +355,7 @@ export const ROOMS = [
             id: 'fridge', rect: [20, 39, 14, 43],
             click: (g) => {
               if (g.flag('fridge')) return g.say('시원한 냉장고다.');
-              g.openLock({ title: '냉장고', onOpen: () => { g.set('fridge'); g.sound('creak'); g.give('basket', '냉장고에서 재료 바구니를 꺼냈다!'); } });
+              g.openLock({ title: '냉장고', chars: CANDY, code: R3_TOK, onOpen: () => { g.set('fridge'); g.sound('creak'); g.give('basket', '냉장고에서 재료 바구니를 꺼냈다!'); } });
             },
           },
           {
@@ -383,10 +401,15 @@ export const ROOMS = [
       menu: { kind: 'chalk', text: '🎂 = c _ _ e', size: 56 },
       recipe: {
         kind: 'words',
-        lines: [{ t: '1. egg' }, { t: '2. milk' }, { t: '3. chocolate' }, { t: '4. banana' }],
+        lines: [{ t: '1. egg' }, { t: '2. milk' }],
+        back: { lines: [{ t: '3. chocolate' }, { t: '4. banana' }] },
       },
     },
     puzzles: {
+      cake: {
+        title: '진열장', kind: 'tiles', n: 3, img: 'assets/rooms/room3a.jpg',
+        crop: [23, 50, 16, 28.4], start: [1, 0, 3, 2, 0, 1, 3, 0, 2],
+      },
       recipe: {
         title: '오븐', kind: 'board', style: 'candy',
         buttons: [
@@ -403,10 +426,11 @@ export const ROOMS = [
     hints: (g) => {
       if (!g.got('recipe')) return g.flag('menu') ? '찬장 자물쇠에 케이크를 영어로!' : '가게 칠판을 봐!';
       if (!g.got('q1')) return g.got('coin') ? '동전으로 사탕 기계를 돌려 봐!' : '계산대 서랍을 열어 봐!';
-      if (!g.got('q2') || !g.got('q4')) return '진열장이랑 부엌 탁자 위 책도 살펴봐!';
+      if (!g.got('q2')) return '진열장 그림 조각을 눌러 돌려서 맞춰 봐!';
+      if (!g.got('q4')) return '부엌 탁자 위 책도 살펴봐!';
       if (!g.quizDone(4)) return '가방 속 쪽지를 눌러 봐!';
-      if (!g.got('basket')) return '쪽지 숫자로 냉장고를 열어 봐!';
-      if (!g.flag('dough')) return '레시피 순서대로 오븐에 재료를 넣어!';
+      if (!g.got('basket')) return '쪽지 그림 순서대로 냉장고 자물쇠를!';
+      if (!g.flag('dough')) return '레시피 뒷면도 봐! 순서대로 오븐에 넣어.';
       if (!g.got('heartkey')) return g.got('cutter') ? '하트 틀을 들고 오븐을 눌러 봐!' : '쿠키 병 속을 살펴봐!';
       return '하트 열쇠로 가게 문을 열자!';
     },
@@ -418,7 +442,9 @@ export const ROOMS = [
     id: 'library',
     village: 4,
     name: '별빛 도서관',
-    code: '31842',
+    code: '75369',
+    codeType: 'dot',
+    tokens: R4_TOK,
     items: {
       q1: { icon: '📜', name: '쪽지 1', quiz: 0 },
       q2: { icon: '📜', name: '쪽지 2', quiz: 1 },
@@ -526,7 +552,10 @@ export const ROOMS = [
           },
           {
             id: 'telescope', rect: [46, 28, 26, 52],
-            click: (g) => g.once('telescope', () => g.give('colornote', '망원경 렌즈 뚜껑 안쪽에 쪽지가 붙어 있다!'), '반짝이는 별이 가득 보인다.'),
+            click: (g) => {
+              if (g.flag('scope')) return g.say('반짝이는 별이 가득 보인다.');
+              g.puzzle('mirror', () => { g.set('scope'); g.sound('shimmer'); g.give('colornote', '별빛이 망원경에 닿자 렌즈 뚜껑이 열리며 쪽지가 나왔다!'); });
+            },
           },
           {
             id: 'planets', rect: [6.5, 44, 19, 26],
@@ -539,7 +568,7 @@ export const ROOMS = [
             id: 'vault', rect: [78, 40, 17, 43],
             click: (g) => {
               if (g.flag('vault')) return g.escape();
-              g.openLock({ title: '둥근 금고문', onOpen: () => { g.set('vault'); g.escape(); } });
+              g.openPatternLock({ title: '둥근 금고문', code: R4_TOK, onOpen: () => { g.set('vault'); g.escape(); } });
             },
           },
           { id: 'moon', rect: [64, 9, 6, 9], click: (g) => g.star('초승달에 황금 별이 걸려 있었다!', '초승달이 웃고 있다.') },
@@ -556,6 +585,12 @@ export const ROOMS = [
     },
     puzzles: {
       stars: { title: '별 판', kind: 'pick', lines: true, buttons: [{ x: 50.0, y: 11.8 }, { x: 66.2, y: 16.9 }, { x: 78.1, y: 30.9 }, { x: 82.5, y: 50.0 }, { x: 78.1, y: 69.1 }, { x: 66.2, y: 83.1 }, { x: 50.0, y: 88.2 }, { x: 33.8, y: 83.1 }, { x: 21.9, y: 69.1 }, { x: 17.5, y: 50.0 }, { x: 21.9, y: 30.9 }, { x: 33.7, y: 16.9 }], answer: [1, 4, 6, 9, 11] },
+      mirror: {
+        title: '망원경 별빛', kind: 'mirror', w: 6, h: 4,
+        source: { x: 0, y: 0, dir: [1, 0] }, target: { x: 5, y: 3 }, srcIcon: '⭐', tgtIcon: '🔭',
+        mirrors: [{ x: 3, y: 0, d: '/' }, { x: 3, y: 2, d: '/' }, { x: 5, y: 2, d: '/' }, { x: 1, y: 2, d: '\\' }, { x: 4, y: 1, d: '/' }, { x: 2, y: 3, d: '/' }],
+        blocks: [{ x: 1, y: 1 }, { x: 4, y: 3 }, { x: 0, y: 3 }],
+      },
       planets: {
         title: '행성 모형', kind: 'board', style: 'space', center: '☀️',
         buttons: [
@@ -581,10 +616,10 @@ export const ROOMS = [
       if (!g.got('q1')) return '사다리를 옮겨서 책장 꼭대기를 봐!';
       if (!g.got('q3')) return '책상 위 책도 펼쳐 봐!';
       if (!g.flag('stars')) return '별 지도대로 위층 별 판을 눌러 봐!';
-      if (!g.got('colornote')) return '망원경을 들여다봐!';
+      if (!g.got('colornote')) return '거울을 눌러 기울여서 별빛을 망원경까지!';
       if (!g.flag('planets')) return '색깔 쪽지 순서대로 행성을 눌러!';
       if (!g.quizDone(5)) return '가방 속 쪽지를 눌러 봐!';
-      return '쪽지 숫자 다섯 개로 둥근 금고문을!';
+      return '쪽지 점 다섯 개를 차례대로 이어서 금고문을!';
     },
   },
 
@@ -594,7 +629,9 @@ export const ROOMS = [
     id: 'castle',
     village: 5,
     name: '무지개 성',
-    code: '6153',
+    code: '솔미도미',
+    codeType: 'note',
+    tokens: R5_TOK,
     items: {
       q1: { icon: '📜', name: '쪽지 1', quiz: 0 },
       q2: { icon: '📜', name: '쪽지 2', quiz: 1 },
@@ -631,7 +668,7 @@ export const ROOMS = [
             id: 'chest', rect: R5A.chest,
             click: (g) => {
               if (g.flag('chest')) return g.say('텅 빈 보물 상자다.');
-              g.openLock({ title: '보물 상자', onOpen: () => { g.set('chest'); g.sound('creak'); g.give('windkey', '보물 상자 안에 태엽 열쇠가 있다!'); } });
+              g.openBellLock({ title: '보물 상자', code: R5_TOK, onOpen: () => { g.set('chest'); g.sound('creak'); g.give('windkey', '보물 상자 안에 태엽 열쇠가 있다!'); } });
             },
           },
           { id: 'vase', rect: R5A.vase, click: (g) => g.once('vase', () => g.give('q1', '꽃 사이에 쪽지가 꽂혀 있다!'), '향기로운 꽃이다.') },
@@ -700,7 +737,7 @@ export const ROOMS = [
       if (!g.got('q4')) return g.flag('curtain') ? 'seven은 7! 괘종시계를 맞춰 봐.' : '왕좌의 방 커튼 뒤를 살펴봐!';
       if (!g.got('q1') || !g.got('q2')) return '꽃병이랑 횃불도 살펴봐!';
       if (!g.quizDone(4)) return '가방 속 쪽지를 눌러 봐!';
-      if (!g.got('windkey')) return '쪽지 숫자로 보물 상자를 열어!';
+      if (!g.got('windkey')) return '쪽지 음을 차례대로 보물 상자 종으로 쳐 봐!';
       if (!g.got('ringer') && !g.flag('awake')) return '가방에서 자명종과 태엽 열쇠를 차례로 눌러!';
       return '따르릉 자명종으로 대마왕을 깨워!';
     },
