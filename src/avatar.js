@@ -3,7 +3,7 @@
 //  모자·망토가 바로 보이고, 정답·오답·탈출에 따라 몸짓을 합니다.
 // =============================================================
 import * as THREE from 'three';
-import { Player, Pet } from './player.js?v=8';
+import { Player, Pet } from './player.js?v=9';
 
 export class Avatar {
   constructor() {

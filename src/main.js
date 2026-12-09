@@ -3,12 +3,12 @@
 //  방 그림 조사 · 가방 · 아이템 쓰기 · 퀴즈 자물쇠 · 순서 퍼즐
 //  요정 힌트 · 꾸미기 · 오프닝 · 엔딩 · 저장
 // =============================================================
-import { ROOMS } from './rooms.js?v=8';
-import { VILLAGES, QUIZ_SETTINGS } from './questions.js?v=8';
-import { HATS, CAPES } from './player.js?v=8';
-import { Avatar } from './avatar.js?v=8';
-import { Sound, Music } from './sound.js?v=8';
-import { Net, ONLINE } from './net.js?v=8';
+import { ROOMS, JOKE_TOTAL } from './rooms.js?v=9';
+import { VILLAGES, QUIZ_SETTINGS } from './questions.js?v=9';
+import { HATS, CAPES } from './player.js?v=9';
+import { Avatar } from './avatar.js?v=9';
+import { Sound, Music } from './sound.js?v=9';
+import { Net, ONLINE } from './net.js?v=9';
 const MUSIC_KEYS = ['title', 'v1', 'v2', 'v3', 'v4', 'v5', 'boss', 'ending'];
 
 const $ = (id) => document.getElementById(id);
@@ -89,20 +89,25 @@ function centerOf(el) {
    게임 상태 · 저장
    ============================================================= */
 const SAVE_KEY = 'dream5-escape-room-v1';
+const SEAL_KEY = 'dream5-escape-seals';
 const game = {
   state: 'title', room: 0,
   keys: [0, 0, 0, 0, 0], stars: [0, 0, 0, 0, 0], wrong: 0, time: 0,
   hatsOpen: 0, hat: null, cape: null,
+  seals: [0, 0, 0, 0, 0], // 마을별 도장 (1 시간 안 · 2 안 틀림 · 4 황금 별) — 가장 좋았던 것
+  jokes: [],              // 찾은 숨은 장난
+  combo: 0, bestCombo: 0, flash: 0,
   rs: null, // 지금 방의 상태
 };
 function freshRoomState() {
-  return { flags: new Set(), once: new Set(), got: new Set(), bag: [], quiz: {}, view: 0, sel: null, boss: 0 };
+  return { flags: new Set(), once: new Set(), got: new Set(), bag: [], quiz: {}, view: 0, sel: null, boss: 0, fun: {}, t0: game.time, w0: game.wrong };
 }
 function save() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       room: game.room, keys: game.keys, stars: game.stars, wrong: game.wrong, time: Math.floor(game.time),
       hatsOpen: game.hatsOpen, hat: game.hat, cape: game.cape,
+      seals: game.seals, jokes: game.jokes, bestCombo: game.bestCombo, flash: game.flash, stampRun: game.stampRun | 0,
     }));
   } catch (e) { /* 저장 안 되는 환경 */ }
   pushLater();
@@ -429,10 +434,37 @@ function renderDarks() {
   $('dim').classList.toggle('on', !!(v.dim && !game.rs.flags.has(v.dim)));
 }
 
+let tap = { x: 0, y: 0 };
 function clickSpot(s, el, e) {
   if (game.state !== 'play') return;
+  tap = { x: e.clientX, y: e.clientY };
   sparkle(e.clientX, e.clientY, 6);
-  s.click(api(el));
+  if (s.click) s.click(api(el));
+  else if (s.fun) doFun(s.id, s.fun);
+}
+// 꾸밈 물건: 누를 때마다 다른 말, 마지막(그림이 붙은 것)은 숨은 장난
+function doFun(key, lines) {
+  const rs = game.rs;
+  const n = rs.fun[key] | 0;
+  rs.fun[key] = n + 1;
+  const it = lines[n % lines.length];
+  if (typeof it === 'string') return say(it, 'search');
+  say(it.t, it.s || (it.e ? 'boing' : 'search'));
+  if (!it.e) return;
+  popEmoji(it.e);
+  const id = `${room().id}:${key}`;
+  if (!game.jokes.includes(id)) { game.jokes.push(id); sparkle(tap.x, tap.y, 22, CONF, 220); save(); }
+}
+function popEmoji(ch) {
+  const rb = $('room').getBoundingClientRect(), k = rb.width / 1024;
+  const x = clamp((tap.x - rb.left) / k, 40, 984), y = clamp((tap.y - rb.top) / k, 70, 540);
+  const d = document.createElement('div');
+  d.className = 'funpop';
+  d.textContent = ch;
+  d.style.left = x + 'px';
+  d.style.top = y + 'px';
+  $('room').appendChild(d);
+  setTimeout(() => d.remove(), 1500);
 }
 
 /* ---------- 방 데이터가 쓰는 도우미 ---------- */
@@ -459,11 +491,12 @@ function api(el) {
       if (el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
     },
     once: (key, fn, elseText) => {
-      if (rs.once.has(key)) return say(elseText || '아무것도 없다.');
+      if (rs.once.has(key)) return Array.isArray(elseText) ? doFun(key, elseText) : say(elseText || '아무것도 없다.');
       rs.once.add(key);
       fn();
     },
     did: (key) => rs.once.has(key),
+    fun: (lines) => doFun((el && el.dataset.id) || 'x', lines),
     note: (id, title) => openNote(id, title),
     openLock: (opt) => openLock(opt),
     openArrowLock: (opt) => openArrowLock(opt),
@@ -477,7 +510,7 @@ function api(el) {
     gives: (ids, text) => { ids.forEach((id) => { if (!rs.bag.includes(id)) rs.bag.push(id); rs.got.add(id); }); renderBag(ids[ids.length - 1]); say(text, 'item'); if (avatar) avatar.react('wave'); },
     glowAt: (x, y) => { const rb = $('room').getBoundingClientRect(); const k = rb.width / 1024; sparkle(rb.left + x * 10.24 * k, rb.top + y * 5.76 * k, 30, ['#fff3a0', '#ffffff', '#ffd84a'], 220); },
     star: (text, elseText) => {
-      if (game.stars[vIndex()]) return say(elseText);
+      if (game.stars[vIndex()]) return Array.isArray(elseText) ? doFun((el && el.dataset.id) || 'star', elseText) : say(elseText);
       collectStar(text, el);
     },
     escape: () => escapeRoom(),
@@ -608,6 +641,8 @@ function openPop(kind, title, html, onClose) {
 }
 function closePop() {
   if (game.state !== 'popup') return;
+  hideCombo();
+  if (mash) { clearInterval(mash.t); mash = null; }
   Music.duck(false);
   const cb = popClose;
   popKind = null;
@@ -727,7 +762,7 @@ function newQuiz(extra) {
   const q = drawQuestion(vi);
   let order = q.choices.map((_, i) => i);
   if (QUIZ_SETTINGS.shuffleChoices && order.length > 2) order = shuffle(order);
-  quiz = Object.assign({ q, order, answered: false, hint: false }, extra);
+  quiz = Object.assign({ q, order, answered: false, hint: false, at: performance.now() }, extra);
   return quiz;
 }
 // 틀린 쪽지는 잠깐 못 엶 (찍기 막기)
@@ -757,6 +792,7 @@ function bossHearts() {
 function openBossQuiz(done) {
   bossDone = done;
   Music.play('boss');
+  if (game.rs.boss >= QUIZ_SETTINGS.bossNeed) { openPop('quiz boss', '졸음 대마왕', ''); bossHearts(); bossMash(); return; }
   newQuiz({ boss: true });
   openPop('quiz boss', '졸음 대마왕', quizHTML(quiz.q, quiz.order), () => { quiz = null; });
   bossHearts();
@@ -775,7 +811,12 @@ function chooseAnswer(bi) {
   $('btnHint').disabled = true;
   if (ok) {
     Sound.correct();
-    confetti(70);
+    game.combo++;
+    game.bestCombo = Math.max(game.bestCombo, game.combo);
+    const fast = !quiz.hint && performance.now() - quiz.at < 5000;
+    if (fast) game.flash++;
+    showCombo(game.combo, fast);
+    confetti(game.combo >= 3 ? 150 : 70);
     if (avatar) avatar.react('cheer');
     if (quiz.boss) {
       game.rs.boss++;
@@ -785,7 +826,7 @@ function chooseAnswer(bi) {
       $('popPic').classList.add('hurt');
       setTimeout(() => { $('pop').classList.remove('hit'); $('popPic').classList.remove('hurt'); }, 500);
       if (game.rs.boss >= QUIZ_SETTINGS.bossNeed) {
-        setTimeout(() => { if (popKind && popKind.startsWith('quiz')) { closePop(); const d = bossDone; bossDone = null; if (d) d(); } }, 1100);
+        setTimeout(() => { if (popKind && popKind.startsWith('quiz')) bossMash(); }, 1100);
       } else {
         setTimeout(() => {
           if (!popKind || !popKind.startsWith('quiz')) return;
@@ -810,6 +851,8 @@ function chooseAnswer(bi) {
     }, 900);
   } else {
     Sound.wrong();
+    game.combo = 0;
+    hideCombo();
     game.wrong++;
     updateHUD();
     if (avatar) avatar.react('sad');
@@ -834,6 +877,76 @@ function chooseAnswer(bi) {
     setTimeout(() => { if (popKind && popKind.startsWith('quiz')) closePop(); }, 1300);
   }
 }
+// 대마왕 마무리: 자명종 연타로 잠 깨우기 (느리면 게이지가 다시 내려감)
+let mash = null;
+const MASH_FACES = ['😴', '😪', '😵', '😳'];
+function bossMash() {
+  quiz = null;
+  popKind = 'quiz boss mash';
+  hideCombo();
+  $('popBody').innerHTML = `
+    <div class="mash-face">😴</div>
+    <div class="mash-bar"><i id="mashFill"></i></div>
+    <button id="mashBtn" class="btn">⏰</button>`;
+  mash = { v: 0, done: false, last: performance.now(), t: setInterval(mashTick, 100) };
+  $('mashBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); mashHit(); });
+  say('대마왕이 다시 꾸벅꾸벅 졸기 시작했다!', 'yawn');
+}
+function mashDraw() {
+  $('mashFill').style.width = `${Math.round(mash.v * 100)}%`;
+  const f = document.querySelector('.mash-face');
+  if (f) f.textContent = MASH_FACES[Math.min(3, Math.floor(mash.v * 4))];
+}
+function mashTick() {
+  if (!mash || mash.done) return;
+  if (popKind !== 'quiz boss mash') { clearInterval(mash.t); mash = null; return; }
+  if (performance.now() - mash.last > 500) { mash.v = Math.max(0, mash.v - 0.015); mashDraw(); }
+}
+function mashHit() {
+  if (!mash || mash.done || popKind !== 'quiz boss mash') return;
+  mash.last = performance.now();
+  mash.v = Math.min(1, mash.v + 0.04);
+  mashDraw();
+  Sound.tone({ f: 2093 + mash.v * 800, d: 0.05, type: 'square', v: 0.05, lp: 5000 });
+  const b = $('mashBtn');
+  b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit');
+  const pic = $('popPic');
+  pic.classList.remove('hurt'); void pic.offsetWidth; pic.classList.add('hurt');
+  const [x, y] = centerOf(b); sparkle(x + (Math.random() - 0.5) * 120, y - 60, 4, ['#ffd84a', '#ffffff'], 200);
+  if (mash.v < 1) return;
+  mash.done = true;
+  clearInterval(mash.t);
+  Sound.alarm();
+  setTimeout(() => Sound.bossHit(), 200);
+  confetti(180);
+  if (avatar) avatar.react('cheer');
+  say('따르르르릉!!! 대마왕이 벌떡 일어났다!', 'item');
+  $('pop').classList.add('hit');
+  setTimeout(() => {
+    mash = null;
+    if (!popKind || !popKind.startsWith('quiz boss')) return;
+    $('pop').classList.remove('hit');
+    closePop();
+    const d = bossDone; bossDone = null; if (d) d();
+  }, 1300);
+}
+
+// 연속 정답 · 번개 정답 딱지
+let comboT = null;
+function showCombo(n, fast) {
+  if (n < 2 && !fast) return;
+  const b = $('comboBadge');
+  $('comboN').textContent = n >= 2 ? `🔥 ${n}연속!` : '⚡ 번개!';
+  $('comboSub').textContent = n >= 2 && fast ? '⚡ 번개 정답' : '';
+  $('comboSub').classList.toggle('hidden', !(n >= 2 && fast));
+  b.className = n >= 5 ? 'hot' : '';
+  void b.offsetWidth;
+  b.classList.add('on');
+  if (n >= 2) Sound.combo(n); else Sound.zap();
+  clearTimeout(comboT);
+  comboT = setTimeout(hideCombo, 2400);
+}
+function hideCombo() { clearTimeout(comboT); $('comboBadge').className = 'hidden'; }
 function quizHint() {
   if (!quiz || quiz.answered || quiz.hint) return;
   quiz.hint = true;
@@ -1163,6 +1276,7 @@ function openMirror(pz, done) {
 }
 
 /* ---------- 옷장 ---------- */
+const GOAL_MIN = [6, 8, 10, 10, 12]; // 마을마다 목표 시간(분)
 const capesOpen = () => game.stars.reduce((a, b) => a + b, 0);
 function openCloset() {
   const hatTiles = [{ id: null, name: '기본', icon: '🙂' }, ...HATS];
@@ -1207,11 +1321,30 @@ function escapeRoom() {
   if (vi + 1 > game.hatsOpen) game.hatsOpen = vi + 1;
   equipHat(unlock.id);
   const last = game.room >= ROOMS.length - 1;
+  // 마을 도장: 목표 시간 안 · 하나도 안 틀리기 · 황금 별
+  const dt = game.time - game.rs.t0, dw = game.wrong - game.rs.w0, goal = GOAL_MIN[vi] * 60;
+  const got = [dt <= goal, dw === 0, !!game.stars[vi]];
+  const before = game.seals[vi] | 0;
+  game.seals[vi] = before | bits(got);
+  try { localStorage.setItem(SEAL_KEY, JSON.stringify(game.seals)); } catch (e) { /* 무시 */ }
+  const seal = (i, icon, label, val) => `<div class="tile seal${got[i] ? ' got' : ''}" data-i="${i}"><span class="sic">${icon}</span><span class="slb">${label}</span><b class="sval">${val}</b>${got[i] && !(before >> i & 1) ? '<i class="snew">처음!</i>' : ''}</div>`;
   openPop('clear', '탈출 성공!', `
     <div class="clear-main">🚪✨</div>
     <div class="clear-title">${room().name} 탈출!</div>
+    <div class="seals">
+      ${seal(0, '⏱', `${GOAL_MIN[vi]}분 안에`, fmtTime(dt))}
+      ${seal(1, '🎯', '안 틀리기', dw ? `${dw}개 틀림` : '완벽!')}
+      ${seal(2, '★', '황금 별', got[2] ? '찾음' : '못 찾음')}
+    </div>
     <div class="tile clear-reward"><span class="ti">${unlock.icon}</span><span>새 모자 · ${unlock.name}</span></div>
     <div class="btns"><button id="btnNext" class="btn big">${last ? '꿈에서 깨기' : '다음 마을로 ▶'}</button></div>`);
+  game.stampRun = (game.stampRun | 0) + got.filter(Boolean).length;
+  if (ME.id) classOrder(vi);
+  document.querySelectorAll('.seal').forEach((el, i) => setTimeout(() => {
+    if (popKind !== 'clear') return;
+    el.classList.add('stamped');
+    if (got[i]) { Sound.stamp(); const [x, y] = centerOf(el); sparkle(x, y, 14, ['#ffd84a', '#ff7eb6', '#ffffff'], 200); } else Sound.stampMiss();
+  }, 700 + i * 450));
   $('btnNext').addEventListener('click', () => {
     Sound.click();
     game.state = 'transition';
@@ -1222,6 +1355,19 @@ function escapeRoom() {
       else playScenes('t' + next, () => startRoom(next));
     });
   });
+}
+
+// 같은 반에서 이 마을을 이미 넘은 친구 수 + 1 (끝까지 깬 친구도 넘은 것으로 셈)
+async function classOrder(vi) {
+  const id = ME.id, cls = id.split('_')[0];
+  const all = await Net.all().catch(() => null);
+  if (!all || popKind !== 'clear' || ME.id !== id) return;
+  const n = Object.entries(all).filter(([k, v]) => k !== id && k.split('_')[0] === cls && v && (((v.ks | 0) >> vi) & 1 || v.b)).length + 1;
+  const el = document.querySelector('.clear-main');
+  if (!el) return;
+  el.classList.add('rank');
+  el.textContent = n === 1 ? '🥇 우리 반 첫 번째 탈출!' : `🏃 우리 반 ${n}번째 탈출!`;
+  if (n === 1) { Sound.star(); const [x, y] = centerOf(el); sparkle(x, y, 30, ['#ffd84a', '#ffffff'], 240); }
 }
 
 /* ---------- 엔딩 ---------- */
@@ -1251,6 +1397,18 @@ function showEnding() {
   $('endTime').textContent = fmtTime(game.time);
   $('endWrong').textContent = `${game.wrong}개`;
   $('endStars').textContent = `${capesOpen()} / 5`;
+  $('endJokes').textContent = `${game.jokes.length} / ${JOKE_TOTAL}`;
+  const titles = [
+    [game.wrong === 0, '🎯 백발백중'],
+    [game.bestCombo >= 8, '🔥 콤보왕'],
+    [(game.stampRun | 0) >= 15, '🏅 도장왕'],
+    [capesOpen() >= 5, '⭐ 보물 사냥꾼'],
+    [game.jokes.length >= 20, '😆 장난꾸러기'],
+    [game.flash >= 8, '⚡ 번개손'],
+    [game.time < 20 * 60, '🚀 번개 탈출'],
+  ].filter((t) => t[0]).map((t) => t[1]).slice(0, 3);
+  if (!titles.length) titles.push('🌱 꿈나라 모험가');
+  $('endTitles').innerHTML = titles.map((t, i) => `<span class="ttl" style="animation-delay:${0.4 + i * 0.25}s">${t}</span>`).join('');
   if (avatar) { avatar.mount($('endAvatar')); avatar.react('dance'); }
   showRank();
   Sound.fanfare();
@@ -1321,7 +1479,8 @@ function fitBlock(el, max, min) {
    시작 · 이어하기
    ============================================================= */
 function newGame(from) {
-  Object.assign(game, { room: 0, keys: [0, 0, 0, 0, 0], stars: [0, 0, 0, 0, 0], wrong: 0, time: 0, hatsOpen: 0, hat: null, cape: null });
+  Object.assign(game, { room: 0, keys: [0, 0, 0, 0, 0], stars: [0, 0, 0, 0, 0], wrong: 0, time: 0, hatsOpen: 0, hat: null, cape: null, jokes: [], combo: 0, bestCombo: 0, flash: 0, stampRun: 0 });
+  try { const o = JSON.parse(localStorage.getItem(SEAL_KEY) || 'null'); if (Array.isArray(o)) game.seals = o.slice(0, 5).map((v) => v | 0); } catch (e) { /* 무시 */ }
   if (from) {
     game.room = clamp(from.room | 0, 0, ROOMS.length - 1);
     if (Array.isArray(from.keys)) game.keys = from.keys.slice(0, 5);
@@ -1331,6 +1490,10 @@ function newGame(from) {
     game.hatsOpen = from.hatsOpen | 0;
     game.hat = from.hat || null;
     game.cape = from.cape || null;
+    if (Array.isArray(from.jokes)) game.jokes = from.jokes.slice(0, 80);
+    game.bestCombo = from.bestCombo | 0;
+    game.flash = from.flash | 0;
+    game.stampRun = from.stampRun | 0;
   }
   if (avatar) { avatar.player.setHat(game.hat); avatar.player.setCape(game.cape); }
 }
@@ -1538,12 +1701,13 @@ requestAnimationFrame(loop);
 // 선생님 점검용: 주소 끝에 ?debug → 물건 자리 표시, 콘솔에서 __dbg 사용
 if (DEBUG) {
   window.__dbg = {
-    game, ROOMS, startRoom, frame, openCloset, showHint, escapeRoom, closePop, chooseAnswer, newGame, startIntro, endIntro,
+    game, ROOMS, startRoom, renderView, frame, openCloset, showHint, escapeRoom, closePop, chooseAnswer, newGame, startIntro, endIntro,
     get quiz() { return quiz; }, get popKind() { return popKind; },
     showQ(vi, qi, boss) { const q = VILLAGES[vi].questions[qi]; const order = q.choices.map((_, i) => i); quiz = { q, order, answered: false, hint: false, boss: !!boss, itemId: boss ? null : 'q1' }; openPop(boss ? 'quiz boss' : 'quiz', boss ? '졸음 대마왕' : '쪽지 1 · 영어', quizHTML(q, order), () => { quiz = null; }); if (boss) bossHearts(); fillQuiz(); return VILLAGES[vi].questions.length; },
     click(id) { const s = curView().spots.find((k) => k.id === id); const el = document.querySelector(`.spot[data-id="${id}"]`); s.click(api(el)); },
     playScenes, get scene() { return scene; }, views, curView, Music, Sound,
     bag(id) { useBagItem(id, document.querySelector(`#bag .slot[data-id="${id}"]`)); },
     correctIndex() { return quiz ? quiz.order.indexOf(quiz.q.answer - 1) : -1; },
+    ME, Net, classOrder,
   };
 }

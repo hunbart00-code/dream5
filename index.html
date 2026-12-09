@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
   <script type="importmap">
     { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
   </script>
@@ -103,6 +103,7 @@
     <!-- 팝업 (쪽지·퀴즈·자물쇠·순서 퍼즐·옷장) -->
     <section id="popup" class="screen">
       <img id="popPic" class="hidden" alt="">
+      <div id="comboBadge" class="hidden"><b id="comboN"></b><span id="comboSub" class="hidden"></span></div>
       <div id="pop" class="card">
         <button id="popX" class="btn x">✖</button>
         <div id="popHead"><span id="popTitle" class="chip">쪽지</span><span id="popDots"></span></div>
@@ -116,10 +117,12 @@
         <div id="endTrophy">🏆</div>
         <div id="endTitle">5마을 탈출왕</div>
         <div id="endLine" class="cap">번쩍! 6교시 종소리에 잠이 깼다.</div>
+        <div id="endTitles"></div>
         <div id="endStats">
-          <div class="tile erow"><span>⏱ 걸린 시간</span><b id="endTime">00:00</b></div>
-          <div class="tile erow"><span>✖ 틀린 문제</span><b id="endWrong">0개</b></div>
-          <div class="tile erow"><span>★ 비밀의 황금 별</span><b id="endStars">0 / 5</b></div>
+          <div class="tile ebox"><span>⏱ 걸린 시간</span><b id="endTime">00:00</b></div>
+          <div class="tile ebox"><span>✖ 틀린 문제</span><b id="endWrong">0개</b></div>
+          <div class="tile ebox"><span>★ 황금 별</span><b id="endStars">0 / 5</b></div>
+          <div class="tile ebox"><span>😆 숨은 장난</span><b id="endJokes">0</b></div>
           <div id="endRankRow" class="tile erow hidden"><span>🏅 우리 반 순위</span><b id="endRank">-</b></div>
         </div>
         <div class="btns"><button id="btnAgain" class="btn big">처음부터</button></div>
@@ -132,6 +135,6 @@
   <div id="fade"></div>
   <div id="rotate">📱↻</div>
 
-  <script type="module" src="src/main.js?v=8"></script>
+  <script type="module" src="src/main.js?v=9"></script>
 </body>
 </html>

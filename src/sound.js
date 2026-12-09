@@ -119,6 +119,11 @@ export const Sound = {
   locked() { this.tone({ f: 160, f2: 120, d: 0.18, type: 'square', v: 0.08, lp: 700 }); this.tone({ f: 140, d: 0.12, type: 'square', v: 0.06, lp: 600, at: 0.1 }); },
   dial() { this.tone({ f: 1200, d: 0.04, type: 'square', v: 0.04, lp: 3000 }); },
   unlock() { this.noise({ d: 0.12, v: 0.12, f: 2500 }); [659.25, 987.77].forEach((f, i) => this.tone({ f, d: 0.3, type: 'triangle', v: 0.14, at: 0.08 + i * 0.08 })); },
+  fart() { this.tone({ f: 95, f2: 62, d: 0.75, type: 'sawtooth', v: 0.13, vib: 18, vibF: 28, lp: 420 }); this.noise({ d: 0.6, v: 0.07, f: 260, f2: 120 }); this.tone({ f: 70, f2: 150, d: 0.18, type: 'square', v: 0.05, lp: 500, at: 0.62 }); },
+  stamp() { this.tone({ f: 170, f2: 70, d: 0.16, type: 'square', v: 0.13, lp: 700 }); this.noise({ d: 0.1, v: 0.12, f: 1600 }); },
+  stampMiss() { this.tone({ f: 220, f2: 180, d: 0.12, type: 'triangle', v: 0.06 }); },
+  combo(n) { const k = Math.min(n, 9); [0, 4, 7, 12].forEach((st, i) => this.tone({ f: 523.25 * Math.pow(2, (k + st) / 12), d: 0.18, type: 'square', v: 0.06, lp: 3500, at: 0.12 + i * 0.06 })); },
+  zap() { this.tone({ f: 1800, f2: 300, d: 0.25, type: 'sawtooth', v: 0.06, lp: 4000 }); this.noise({ d: 0.15, v: 0.06, f: 5000 }); },
   door() { this.tone({ f: 90, f2: 60, d: 0.9, type: 'sawtooth', v: 0.08, lp: 380 }); this.noise({ d: 0.8, v: 0.05, f: 260 }); },
 };
 

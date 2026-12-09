@@ -28,6 +28,8 @@ const R3_TOK = ['🍩', '🍭', '🧁', '🍪'];
 const R4_TOK = [7, 5, 3, 6, 9];
 const R5_TOK = ['솔', '미', '도', '미'];
 
+export const JOKE_TOTAL = 65; // 숨은 장난({ e: … }) 개수 — 고치면 같이 바꾸기
+
 export const ROOMS = [
   /* ---------------- 1마을 · 구름 다락방 ---------------- */
   {
@@ -48,7 +50,7 @@ export const ROOMS = [
     spots: [
       {
         id: 'pillow', rect: [79.5, 55, 10.5, 12],
-        click: (g) => g.once('pillow', () => { g.sound('pop'); g.give('flashlight', '베개 밑에서 손전등을 찾았다!'); }, '폭신한 베개다.'),
+        click: (g) => g.once('pillow', () => { g.sound('pop'); g.give('flashlight', '베개 밑에서 손전등을 찾았다!'); }, ['폭신한 베개다.', '베개를 껴안으니 잠이 솔솔…', { e: '💤', t: '베개 싸움 한 판! 퍽퍽! …혼자 하니까 재미없다.' }]),
       },
       {
         id: 'underbed', rect: [62, 75, 24.5, 13],
@@ -58,21 +60,21 @@ export const ROOMS = [
             g.set('lit');
             g.say('손전등으로 비추니 무언가 보인다!');
           }
-          g.once('underbed', () => g.give('q1', '침대 밑에서 쪽지를 찾았다!'), '먼지뿐이다.');
+          g.once('underbed', () => g.give('q1', '침대 밑에서 쪽지를 찾았다!'), ['먼지뿐이다.', '에취! 먼지가 코에 들어갔다.', { e: '🧦', t: '침대 밑에서 3년 묵은 양말이 나왔다! 으웩!' }]);
         },
       },
       {
         id: 'frame', rect: [25, 33.5, 12.5, 16.5],
-        click: (g) => g.once('frame', () => g.give('q2', '액자 뒤에 쪽지가 붙어 있다!'), '무지개 그림이다.'),
+        click: (g) => g.once('frame', () => g.give('q2', '액자 뒤에 쪽지가 붙어 있다!'), ['무지개 그림이다.', '그림 속 무지개가 살짝 웃은 것 같다…?', { e: '👀', t: '그림 속 구름이 눈을 깜빡였다! 헉!' }]),
       },
       {
         id: 'shelf', rect: [2.5, 59.5, 18.5, 33],
-        click: (g) => g.once('shelf', () => g.give('q3', '두루마리 속에 쪽지가 있다!'), '동화책이 꽂혀 있다.'),
+        click: (g) => g.once('shelf', () => g.give('q3', '두루마리 속에 쪽지가 있다!'), ['동화책이 꽂혀 있다.', '「잠자는 숲속의 공주」… 여기 딱 맞는 책이다.', { e: '📚', t: '책 한 권을 뽑았더니 우르르 쏟아졌다! 다시 꽂자…' }]),
       },
       {
         id: 'safe', rect: [6.5, 47.5, 9.5, 12],
         click: (g) => {
-          if (g.flag('safe')) return g.say('텅 빈 금고다.');
+          if (g.flag('safe')) return g.fun(['텅 빈 금고다.', '금고에 대고 야호~ 메아리가 울린다.', { e: '🪙', t: '금고 구석에서 10원을 주웠다! …꿈속 돈이라 못 쓴다.' }]);
           g.openLock({
             title: '금고',
             onOpen: () => { g.set('safe'); g.give('rainbow', '금고 안에 무지개 쪽지가 있다!'); },
@@ -82,7 +84,7 @@ export const ROOMS = [
       {
         id: 'window', rect: [63, 28, 14.5, 24.5],
         click: (g) => {
-          if (g.flag('rainbowDone')) return g.say('구름이 반짝반짝 빛난다.');
+          if (g.flag('rainbowDone')) return g.fun(['구름이 반짝반짝 빛난다.', '구름이 솜사탕 같다. 배고프다…', { e: '💖', t: '구름 하나가 하트 모양으로 변했다!' }]);
           g.openOrder('clouds', () => { g.set('rainbowDone'); g.say('철컥! 어디선가 자물쇠 풀리는 소리가 났다.', 'unlock'); });
         },
       },
@@ -90,7 +92,7 @@ export const ROOMS = [
         id: 'drawer', rect: [87, 69, 11.5, 24],
         click: (g) => {
           if (!g.flag('rainbowDone')) return g.locked('서랍이 꽉 잠겨 있다.');
-          g.once('drawer', () => { g.sound('drawer'); g.give('key', '서랍 속에서 황금 열쇠를 찾았다!'); }, '빈 서랍이다.');
+          g.once('drawer', () => { g.sound('drawer'); g.give('key', '서랍 속에서 황금 열쇠를 찾았다!'); }, ['빈 서랍이다.', '서랍을 열었다 닫았다… 덜컥덜컥.', { e: '🍬', t: '서랍 안쪽에 녹은 사탕이 붙어 있다. 끈적끈적!' }]);
         },
       },
       {
@@ -103,10 +105,10 @@ export const ROOMS = [
       },
       {
         id: 'mobile', rect: [58.5, 9, 7.5, 19],
-        click: (g) => g.star('모빌 속에 황금 별이 숨어 있었다!', '별 모빌이 빙글빙글 돈다.'),
+        click: (g) => g.star('모빌 속에 황금 별이 숨어 있었다!', ['별 모빌이 빙글빙글 돈다.', '모빌을 툭 치니 더 빨리 돈다!', { e: '💫', t: '너무 빨리 돌려서 내 눈도 빙글빙글…' }]),
       },
-      { id: 'rug', rect: [36, 83, 25, 13], click: (g) => g.say('폭신폭신한 러그다.') },
-      { id: 'sky', rect: [78, 16, 7, 12], click: (g) => g.say('천창으로 하늘이 보인다.') },
+      { id: 'rug', rect: [36, 83, 25, 13], fun: ['폭신폭신한 러그다.', '러그 위에서 데굴데굴 굴렀다.', { e: '🐞', t: '러그 밑에서 무당벌레가 손을 흔든다! 안녕~' }] },
+      { id: 'sky', rect: [78, 16, 7, 12], fun: ['천창으로 하늘이 보인다.', '구름이 엄청 빨리 지나간다. 슝슝!', { e: '🐦', t: '새 한 마리가 천창에 부딪혔다. 콩! …괜찮아 보인다.' }] },
     ],
     notes: {
       rainbow: { kind: 'dots', colors: ['#ff5d73', '#ff9f43', '#ffd93d', '#6bd96b', '#4fa8ff'] },
@@ -169,14 +171,14 @@ export const ROOMS = [
       {
         id: 'clock', rect: [42, 19, 16, 27],
         click: (g) => {
-          if (g.flag('clock')) return g.say('째깍째깍 잘 간다.');
+          if (g.flag('clock')) return g.fun(['째깍째깍 잘 간다.', '시계 소리에 맞춰 고개를 까딱까딱.', { e: '🐦', t: '뻐꾹! 시계에서 뻐꾸기가 튀어나왔다 들어갔다!' }]);
           g.puzzle('clock', () => { g.set('clock'); g.sound('bong'); g.give('smallkey', '댕~! 시계 아래에서 작은 열쇠가 떨어졌다!'); });
         },
       },
       {
         id: 'chest', rect: [20, 71, 14, 18],
         click: (g) => {
-          if (g.flag('chest')) return g.say('텅 빈 상자다.');
+          if (g.flag('chest')) return g.fun(['텅 빈 상자다.', '상자 속에 들어가 앉아 봤다. 딱 맞는다.', { e: '📦', t: '상자 뚜껑을 덮고 숨바꼭질! …찾아 줄 사람이 없다.' }]);
           if (!g.has('smallkey')) return g.locked('작은 자물쇠로 잠겨 있다.');
           g.take('smallkey');
           g.sound('creak');
@@ -186,12 +188,12 @@ export const ROOMS = [
       },
       {
         id: 'can', rect: [34.5, 74, 8, 13.5],
-        click: (g) => g.once('can', () => g.give('oil', '주전자 속에 기름이 들어 있다!'), '빈 기름통이다.'),
+        click: (g) => g.once('can', () => g.give('oil', '주전자 속에 기름이 들어 있다!'), ['빈 주전자다.', '주전자 뚜껑이 달그락달그락.', { e: '💦', t: '주전자를 흔들었더니 마지막 한 방울이 신발에 똑!' }]),
       },
       {
         id: 'gears', rect: [68.5, 55, 15.5, 37],
         click: (g) => {
-          if (g.flag('gears')) return g.say('톱니바퀴가 힘차게 돈다.');
+          if (g.flag('gears')) return g.fun(['톱니바퀴가 힘차게 돈다.', '철컥철컥 소리가 리듬 같다. 쿵짝쿵짝!', { e: '🤖', t: '톱니 박자에 맞춰 로봇 춤을 췄다! 삐리삐리~' }]);
           const fix = () => g.puzzle('gears', () => { g.set('gears'); g.sound('machine'); g.say('철컥철컥! 톱니바퀴가 돌아가기 시작했다!'); });
           if (g.flag('geared')) return fix();
           if (g.has('shiny')) {
@@ -207,7 +209,7 @@ export const ROOMS = [
       {
         id: 'lever', rect: [62.5, 68, 5.5, 23],
         click: (g) => {
-          if (g.flag('power')) return g.say('손잡이가 내려가 있다.');
+          if (g.flag('power')) return g.fun(['손잡이가 내려가 있다.', '손잡이에 매달려 봤다. 대롱대롱~', { e: '⚡', t: '손잡이를 만졌더니 찌릿! 머리카락이 쭈뼛 섰다!', s: 'zap' }]);
           if (!g.flag('gears')) return g.locked('꿈쩍도 하지 않는다.');
           g.set('power');
           g.say('덜컹! 기계실에 불이 들어왔다!', 'power');
@@ -218,14 +220,14 @@ export const ROOMS = [
         id: 'bulb', rect: [46.5, 5, 7, 13],
         click: (g) => {
           if (!g.flag('power')) return g.say('불이 꺼진 전구다.');
-          g.once('bulb', () => g.give('q4', '전구 불빛에 천장의 쪽지가 보인다!'), '전구가 환하게 빛난다.');
+          g.once('bulb', () => g.give('q4', '전구 불빛에 천장의 쪽지가 보인다!'), ['전구가 환하게 빛난다.', '전구를 오래 봤더니 눈앞에 점이 둥둥…', { e: '💡', t: '번뜩! 좋은 생각이 났다… 까먹었다.' }]);
         },
       },
       {
         id: 'keypad', rect: [57.5, 61.5, 4.5, 9.5],
         click: (g) => {
           if (!g.flag('power')) return g.locked('화면이 꺼져 있다.');
-          if (g.flag('open')) return g.say('초록불이 켜져 있다.');
+          if (g.flag('open')) return g.fun(['초록불이 켜져 있다.', '버튼을 아무렇게나 눌렀다. 삑삑빅빅!', { e: '🎵', t: '버튼으로 학교종이 땡땡땡을 연주했다!' }]);
           g.openArrowLock({ title: '화살표 판', code: R2_TOK, onOpen: () => { g.set('open'); g.say('삐빅! 철문 잠금이 풀렸다!', 'unlock'); } });
         },
       },
@@ -238,16 +240,16 @@ export const ROOMS = [
       },
       {
         id: 'hammer', rect: [24.5, 53, 6, 14],
-        click: (g) => g.once('hammer', () => g.give('q1', '망치 손잡이에 쪽지가 감겨 있다!'), '튼튼한 망치다.'),
+        click: (g) => g.once('hammer', () => g.give('q1', '망치 손잡이에 쪽지가 감겨 있다!'), ['튼튼한 망치다.', '망치로 바닥을 톡톡. 통통 소리가 난다.', { e: '🔨', t: '다시 보니 뿅망치였다! 뿅! 뿅!' }]),
       },
-      { id: 'wrench', rect: [31, 53.5, 4, 13], click: (g) => g.say('스패너가 걸려 있다.') },
+      { id: 'wrench', rect: [31, 53.5, 4, 13], fun: ['스패너가 걸려 있다.', '스패너를 들어 보니 엄청 무겁다. 끙!', { e: '🎸', t: '스패너로 기타 치는 흉내! 띠리링~' }] },
       {
         id: 'window', rect: [4, 16, 13, 52],
-        click: (g) => g.once('window', () => g.give('q2', '창틀에 쪽지가 끼워져 있다!'), '노을빛 하늘이 보인다.'),
+        click: (g) => g.once('window', () => g.give('q2', '창틀에 쪽지가 끼워져 있다!'), ['노을빛 하늘이 보인다.', '창밖으로 새들이 시계탑을 빙빙 돈다.', { e: '🕊️', t: '비둘기가 창틀에 앉아 나를 빤히 본다. 구구?' }]),
       },
       {
         id: 'toolbox', rect: [31, 41.5, 8.5, 9.5],
-        click: (g) => g.star('공구 상자 안에 황금 별이 숨어 있었다!', '공구가 가득하다.'),
+        click: (g) => g.star('공구 상자 안에 황금 별이 숨어 있었다!', ['공구가 가득하다.', '드라이버, 펜치, 줄자… 없는 게 없다.', { e: '📏', t: '줄자를 쭉 뽑았다가 놓쳤다! 촤르륵 탁! 손가락 아야!' }]),
       },
     ],
     notes: {
@@ -300,12 +302,12 @@ export const ROOMS = [
         spots: [
           {
             id: 'register', rect: [9, 64, 13, 18],
-            click: (g) => g.once('register', () => { g.sound('register'); g.give('coin', '띵! 계산대 서랍에서 동전이 나왔다!'); }, '텅 빈 계산대다.'),
+            click: (g) => g.once('register', () => { g.sound('register'); g.give('coin', '띵! 계산대 서랍에서 동전이 나왔다!'); }, ['텅 빈 계산대다.', '계산대를 두드리니 띵띵 소리가 난다.', { e: '🧾', t: '어서 오세요~ 가게 주인 놀이를 했다!' }]),
           },
           {
             id: 'gumball', rect: [72, 37, 8.5, 46],
             click: (g) => {
-              if (g.got('q1')) return g.say('알록달록 사탕이 가득하다.');
+              if (g.got('q1')) return g.fun(['알록달록 사탕이 가득하다.', '사탕 기계 유리에 얼굴을 대니 얼굴이 동그랗게 보인다.', { e: '🍬', t: '아까 나온 사탕을 몰래 먹었다. 쉿! 비밀이다.' }]);
               if (!g.has('coin')) return g.locked('동전을 넣는 구멍이 있다.');
               g.take('coin');
               g.sound('gumball');
@@ -315,13 +317,13 @@ export const ROOMS = [
           {
             id: 'display', rect: [22.5, 52, 17.5, 28],
             click: (g) => {
-              if (g.flag('display')) return g.say('맛있어 보이지만 먹으면 안 된다.');
+              if (g.flag('display')) return g.fun(['맛있어 보이지만 먹으면 안 된다.', '침이 꼴깍…', { e: '🍰', t: '케이크 크림을 손가락으로 콕! …아무도 못 봤겠지?' }]);
               g.puzzle('cake', () => { g.set('display'); g.sound('ding'); g.give('q2', '진열장이 열리고 케이크 받침 밑에서 쪽지가 나왔다!'); });
             },
           },
           {
             id: 'jars', rect: [20.5, 41, 18, 10.5],
-            click: (g) => g.once('jars', () => g.give('cutter', '쿠키 병 속에 하트 틀이 들어 있다!'), '쿠키가 가득하다.'),
+            click: (g) => g.once('jars', () => g.give('cutter', '쿠키 병 속에 하트 틀이 들어 있다!'), ['쿠키가 가득하다.', '쿠키 냄새가 솔솔… 배에서 꼬르륵.', { e: '🍪', t: '쿠키 하나 와앙! 바삭바삭~ 꿈속 쿠키는 살 안 찐다!' }]),
           },
           { id: 'board', rect: [61, 32, 9.5, 23], click: (g) => { g.set('menu'); g.note('menu', '칠판'); } },
           {
@@ -332,10 +334,10 @@ export const ROOMS = [
               g.escape();
             },
           },
-          { id: 'jelly', rect: [82, 70, 11, 27], click: (g) => g.star('젤리 사이에 황금 별이 섞여 있었다!', '곰돌이 젤리가 가득하다.') },
+          { id: 'jelly', rect: [82, 70, 11, 27], click: (g) => g.star('젤리 사이에 황금 별이 섞여 있었다!', ['곰돌이 젤리가 가득하다.', '젤리 곰들이 나를 쳐다본다…', { e: '🐻', t: '젤리 곰 하나가 윙크했다! 찡긋!' }]) },
           { id: 'arch', rect: [85, 20, 10, 46], click: (g) => g.view(1) },
-          { id: 'window', rect: [5, 9, 10, 56], click: (g) => g.say('사탕 나무가 보인다.') },
-          { id: 'lamp', rect: [45.5, 4, 9, 14], click: (g) => g.say('사탕 무늬 전등이다.') },
+          { id: 'window', rect: [5, 9, 10, 56], fun: ['사탕 나무가 보인다.', '사탕 나무에 막대사탕이 주렁주렁!', { e: '☁️', t: '창밖으로 솜사탕 구름이 둥둥 떠간다. 한 입만…' }] },
+          { id: 'lamp', rect: [45.5, 4, 9, 14], fun: ['사탕 무늬 전등이다.', '전등을 핥아 볼까…? 아니다, 참자.', { e: '🍭', t: '전등을 톡 치니 막대사탕처럼 빙글빙글 돈다!' }] },
         ],
       },
       {
@@ -344,7 +346,7 @@ export const ROOMS = [
           {
             id: 'cupboard', rect: [65.5, 35, 14, 16],
             click: (g) => {
-              if (g.flag('cupboard')) return g.say('텅 빈 찬장이다.');
+              if (g.flag('cupboard')) return g.fun(['텅 빈 찬장이다.', '찬장 안에서 계피 냄새가 난다.', { e: '🐭', t: '찬장 구석에서 생쥐가 찍찍! 치즈를 들고 도망갔다!' }]);
               g.openLock({
                 title: '찬장', code: 'CAKE', chars: 'letters',
                 onOpen: () => { g.set('cupboard'); g.sound('creak'); g.gives(['recipe', 'q3'], '찬장 안에 레시피와 쪽지가 있다!'); },
@@ -354,14 +356,14 @@ export const ROOMS = [
           {
             id: 'fridge', rect: [20, 39, 14, 43],
             click: (g) => {
-              if (g.flag('fridge')) return g.say('시원한 냉장고다.');
+              if (g.flag('fridge')) return g.fun(['시원한 냉장고다.', '냉장고 문을 열고 얼굴을 넣었다. 시원하다~', { e: '🥶', t: '너무 오래 열었더니 콧물이 얼었다! 덜덜…' }]);
               g.openLock({ title: '냉장고', chars: CANDY, code: R3_TOK, onOpen: () => { g.set('fridge'); g.sound('creak'); g.give('basket', '냉장고에서 재료 바구니를 꺼냈다!'); } });
             },
           },
           {
             id: 'oven', rect: [41.5, 58, 17, 25],
             click: (g) => {
-              if (g.flag('baked')) return g.say('따끈따끈한 오븐이다.');
+              if (g.flag('baked')) return g.fun(['따끈따끈한 오븐이다.', '오븐 유리에 비친 내 얼굴이 빵처럼 보인다.', { e: '🍞', t: '오븐에서 빵 하나가 톡 튀어나왔다! 앗 뜨거!' }]);
               if (g.flag('dough')) {
                 if (!g.has('cutter')) return g.locked('반죽 완성! 모양 틀이 있으면 좋을 텐데…');
                 g.take('cutter');
@@ -386,13 +388,13 @@ export const ROOMS = [
           },
           {
             id: 'book', rect: [81.5, 69.5, 9, 6],
-            click: (g) => g.once('book', () => g.give('q4', '요리책 사이에 쪽지가 끼워져 있다!'), '요리책이다.'),
+            click: (g) => g.once('book', () => g.give('q4', '요리책 사이에 쪽지가 끼워져 있다!'), ['요리책이다.', '「세상에서 제일 쉬운 라면 끓이기」… 이것만 알면 된다.', { e: '🍜', t: '요리책을 펼쳤더니 라면 냄새가 났다! 꿀꺽.' }]),
           },
-          { id: 'table', rect: [76, 76, 22, 16], click: (g) => g.say('작은 나무 탁자다.') },
-          { id: 'counter', rect: [4, 72, 24, 12], click: (g) => g.say('밀대와 그릇이 놓여 있다.') },
-          { id: 'sink', rect: [39, 84, 22, 16], click: (g) => g.say('물이 똑똑 떨어진다.') },
-          { id: 'shelf', rect: [67, 61, 12, 19], click: (g) => g.say('접시가 가득하다.') },
-          { id: 'window', rect: [37.5, 25, 25, 33], click: (g) => g.say('막대 사탕 나무가 보인다.') },
+          { id: 'table', rect: [76, 76, 22, 16], fun: ['작은 나무 탁자다.', '탁자 위에 쿠키 부스러기가 떨어져 있다.', { e: '🐜', t: '개미 세 마리가 부스러기를 영차영차 나른다!' }] },
+          { id: 'counter', rect: [4, 72, 24, 12], fun: ['밀대와 그릇이 놓여 있다.', '밀대를 굴려 보았다. 데굴데굴~', { e: '☁️', t: '밀가루 봉지를 건드렸다! 푸핫, 얼굴이 하얘졌다!' }] },
+          { id: 'sink', rect: [39, 84, 22, 16], fun: ['물이 똑똑 떨어진다.', '수도꼭지를 꽉 잠갔다. …또 똑똑.', { e: '🥛', t: '수도꼭지를 틀었더니 딸기우유가 나온다!?' }] },
+          { id: 'shelf', rect: [67, 61, 12, 19], fun: ['접시가 가득하다.', '접시를 하나 꺼내 손가락 위에서 돌려 봤다.', { e: '🍽️', t: '접시 돌리기 성공! …아슬아슬했다.' }] },
+          { id: 'window2', rect: [37.5, 25, 25, 33], fun: ['막대 사탕 나무가 보인다.', '창문에 입김을 불고 하트를 그렸다.', { e: '🐿️', t: '다람쥐가 막대사탕을 들고 창밖을 지나갔다!' }] },
           { id: 'arch', rect: [5, 17, 11, 54], click: (g) => g.view(0) },
         ],
       },
@@ -468,12 +470,12 @@ export const ROOMS = [
         spots: [
           {
             id: 'globe', rect: [32, 71, 8, 21],
-            click: (g) => g.once('globe', () => { g.sound('globe'); g.give('bulb', '지구본을 돌리자 별빛 전구가 굴러 나왔다!'); }, '빙글빙글 지구본이다.'),
+            click: (g) => g.once('globe', () => { g.sound('globe'); g.give('bulb', '지구본을 돌리자 별빛 전구가 굴러 나왔다!'); }, ['빙글빙글 지구본이다.', '지구본을 엄청 세게 돌렸다! 휘이잉~', { e: '🌏', t: '손가락으로 딱 멈췄더니… 우리나라! 대박!' }]),
           },
           {
             id: 'lamp', rect: [40, 50, 6.5, 15],
             click: (g) => {
-              if (g.flag('lamp')) return g.say('스탠드가 환하게 켜져 있다.');
+              if (g.flag('lamp')) return g.fun(['스탠드가 환하게 켜져 있다.', '스탠드를 껐다 켰다… 딸깍딸깍.', { e: '🐰', t: '스탠드 불빛에 손 그림자로 토끼를 만들었다! 깡충~' }]);
               if (!g.has('bulb')) return g.locked('스탠드에 전구가 없다.');
               g.take('bulb');
               g.set('lamp');
@@ -483,21 +485,21 @@ export const ROOMS = [
           },
           {
             id: 'magnifier', rect: [46, 64, 6, 4],
-            click: (g) => { if (lit(g)) g.once('magnifier', () => g.give('magnifier', '돋보기를 챙겼다!'), '책상이 깨끗하다.'); },
+            click: (g) => { if (lit(g)) g.once('magnifier', () => g.give('magnifier', '돋보기를 챙겼다!'), ['책상이 깨끗하다.', '책상에 낙서가 있다. 「도서관 너무 조용해…」', { e: '🐛', t: '책상 틈에서 책벌레가 꼬물꼬물 나왔다!' }]); },
           },
           {
             id: 'drawer', rect: [37.5, 68, 7, 18],
-            click: (g) => { if (lit(g)) g.once('drawer', () => { g.sound('drawer'); g.give('oldnote', '서랍 속에 낡은 쪽지가 있다!'); }, '빈 서랍이다.'); },
+            click: (g) => { if (lit(g)) g.once('drawer', () => { g.sound('drawer'); g.give('oldnote', '서랍 속에 낡은 쪽지가 있다!'); }, ['빈 서랍이다.', '서랍에서 오래된 연필 냄새가 난다.', { e: '✏️', t: '서랍 구석에서 몽당연필 100자루가 나왔다!' }]); },
           },
           {
             id: 'deskbook', rect: [54.5, 63, 6, 4.5],
-            click: (g) => { if (lit(g)) g.once('deskbook', () => g.give('q3', '책갈피 대신 쪽지가 꽂혀 있다!'), '두꺼운 책이다.'); },
+            click: (g) => { if (lit(g)) g.once('deskbook', () => g.give('q3', '책갈피 대신 쪽지가 꽂혀 있다!'), ['두꺼운 책이다.', '책을 펴니 글씨가 개미만 하다…', { e: '😴', t: '책을 베개 삼아 잠깐… 쿨쿨. 앗, 여긴 이미 꿈속이지!' }]); },
           },
           {
             id: 'chest', rect: [58, 75, 13, 19],
             click: (g) => {
               if (!lit(g)) return;
-              if (g.flag('chest')) return g.say('텅 빈 별 상자다.');
+              if (g.flag('chest')) return g.fun(['텅 빈 별 상자다.', '상자 안쪽에 별 스티커가 붙어 있다.', { e: '✨', t: '상자를 닫았다 열었더니 반짝이 가루가 펑!' }]);
               g.openLock({
                 title: '별 상자', code: 'MOON', chars: 'letters',
                 onOpen: () => { g.set('chest'); g.take('moonnote'); g.sound('creak'); g.give('starbook', '상자 안에 별자리 책이 들어 있다!'); },
@@ -508,7 +510,7 @@ export const ROOMS = [
             id: 'gap', rect: [9.5, 46, 13, 10],
             click: (g) => {
               if (!lit(g)) return;
-              if (g.flag('shelf')) return g.say('책이 가지런히 꽂혀 있다.');
+              if (g.flag('shelf')) return g.fun(['책이 가지런히 꽂혀 있다.', '책 제목을 읽어 봤다. 「별을 세는 법」, 「달에서 라면 먹기」…', { e: '📖', t: '책 한 권이 혼자 펄럭펄럭 넘어간다! …바람인가?' }]);
               if (!g.has('starbook')) return g.locked('책 한 권이 빠진 자리가 있다.');
               g.take('starbook');
               g.sound('clunk');
@@ -521,22 +523,22 @@ export const ROOMS = [
             click: (g) => {
               if (!lit(g)) return;
               if (!g.flag('ladder')) return g.locked('너무 높아서 손이 닿지 않는다.');
-              g.once('topshelf', () => g.give('q1', '책장 꼭대기에서 쪽지를 찾았다!'), '먼지만 쌓여 있다.');
+              g.once('topshelf', () => g.give('q1', '책장 꼭대기에서 쪽지를 찾았다!'), ['먼지만 쌓여 있다.', '꼭대기에서 내려다보니 아찔하다!', { e: '🦉', t: '책장 꼭대기에서 부엉이가 부엉! 깜짝이야!' }]);
             },
           },
-          { id: 'shelf', rect: [3, 58, 19.5, 36], click: (g) => { if (lit(g)) g.say('오래된 책이 가득하다.'); } },
+          { id: 'shelf', rect: [3, 58, 19.5, 36], click: (g) => { if (lit(g)) g.fun(['오래된 책이 가득하다.', '책 냄새를 킁킁… 할머니 집 냄새가 난다.', { e: '🤫', t: '책장 사이에서 「쉿! 도서관에선 조용히!」 소리가 들렸다!' }]); } },
           {
             id: 'ladder', rect: [23, 34, 8, 49],
             click: (g) => {
               if (!lit(g)) return;
-              if (g.flag('ladder')) return g.say('사다리가 책장 꼭대기에 걸쳐 있다.');
+              if (g.flag('ladder')) return g.fun(['사다리가 책장 꼭대기에 걸쳐 있다.', '사다리를 한 칸씩 세어 봤다. 하나, 둘… 열둘!', { e: '🐒', t: '사다리에 거꾸로 매달려 원숭이 흉내! 우끼끼!' }]);
               g.set('ladder');
               g.say('끼익~ 사다리를 책장 꼭대기에 걸쳤다.', 'ladder');
             },
           },
           { id: 'stairs', rect: [72, 18, 25, 74], click: (g) => g.view(1) },
-          { id: 'starlamp', rect: [46.5, 9, 7, 18], click: (g) => g.say('별 모양 전등이 흔들린다.') },
-          { id: 'window', rect: [32, 28, 13, 21], click: (g) => g.say('별이 총총 빛난다.') },
+          { id: 'starlamp', rect: [46.5, 9, 7, 18], fun: ['별 모양 전등이 흔들린다.', '전등을 톡 치니 별 그림자가 방을 빙 돈다.', { e: '⭐', t: '별 전등에서 작은 별똥별이 톡 떨어졌다!' }] },
+          { id: 'window', rect: [32, 28, 13, 21], fun: ['별이 총총 빛난다.', '별을 세어 볼까? 하나, 둘, 셋… 졸리다.', { e: '🌠', t: '별똥별이다! 소원을 빌자… 숙제 없어지게 해 주세요!' }] },
         ],
       },
       {
@@ -546,21 +548,21 @@ export const ROOMS = [
           {
             id: 'starboard', rect: [30.5, 41, 14, 25],
             click: (g) => {
-              if (g.flag('stars')) return g.say('별 판이 반짝반짝 빛난다.');
+              if (g.flag('stars')) return g.fun(['별 판이 반짝반짝 빛난다.', '별을 손가락으로 이어 내 이름을 써 봤다.', { e: '🌟', t: '별 판에서 반짝이가 튀어 코에 붙었다! 에취!' }]);
               g.puzzle('stars', () => { g.set('stars'); g.sound('shimmer'); g.take('starmap'); g.give('q4', '별 판 가운데가 열리며 쪽지가 나왔다!'); });
             },
           },
           {
             id: 'telescope', rect: [46, 28, 26, 52],
             click: (g) => {
-              if (g.flag('scope')) return g.say('반짝이는 별이 가득 보인다.');
+              if (g.flag('scope')) return g.fun(['반짝이는 별이 가득 보인다.', '망원경으로 달을 보니 토끼가 떡을 찧고 있다!', { e: '👽', t: '망원경 너머에서 외계인이 손을 흔들었다!? 안녕~' }]);
               g.puzzle('mirror', () => { g.set('scope'); g.sound('shimmer'); g.give('colornote', '별빛이 망원경에 닿자 렌즈 뚜껑이 열리며 쪽지가 나왔다!'); });
             },
           },
           {
             id: 'planets', rect: [6.5, 44, 19, 26],
             click: (g) => {
-              if (g.flag('planets')) return g.say('행성들이 천천히 돈다.');
+              if (g.flag('planets')) return g.fun(['행성들이 천천히 돈다.', '토성 고리에 손가락을 걸어 봤다. 훌라후프 같다.', { e: '🪐', t: '행성 하나가 데굴데굴 굴러가서 다시 붙였다. 휴!' }]);
               g.puzzle('planets', () => { g.set('planets'); g.sound('shimmer'); g.take('colornote'); g.give('q5', '해 모형이 열리며 쪽지가 나왔다!'); });
             },
           },
@@ -571,9 +573,9 @@ export const ROOMS = [
               g.openPatternLock({ title: '둥근 금고문', code: R4_TOK, onOpen: () => { g.set('vault'); g.escape(); } });
             },
           },
-          { id: 'moon', rect: [64, 9, 6, 9], click: (g) => g.star('초승달에 황금 별이 걸려 있었다!', '초승달이 웃고 있다.') },
-          { id: 'rug', rect: [34, 80, 48, 18], click: (g) => g.say('별자리 무늬 깔개다.') },
-          { id: 'lantern', rect: [72.5, 42, 3.5, 7.5], click: (g) => g.say('등불이 흔들린다.') },
+          { id: 'moon', rect: [64, 9, 6, 9], click: (g) => g.star('초승달에 황금 별이 걸려 있었다!', ['초승달이 웃고 있다.', '초승달한테 손을 흔들었다. 달도 웃는다.', { e: '🌙', t: '초승달에 걸터앉아 그네를 탔다! 쓩~' }]) },
+          { id: 'rug', rect: [34, 80, 48, 18], fun: ['별자리 무늬 깔개다.', '깔개 위 별자리를 따라 걸어 봤다. 콩콩콩.', { e: '🐻', t: '큰곰자리 위에서 곰 흉내! 크아앙!' }] },
+          { id: 'lantern', rect: [72.5, 42, 3.5, 7.5], fun: ['등불이 흔들린다.', '등불에 손 그림자로 강아지를 만들었다. 멍멍!', { e: '🦋', t: '등불 속에서 반딧불이 나비가 팔랑팔랑 날아갔다!' }] },
           { id: 'stairs', rect: [0, 72, 28, 28], click: (g) => g.view(0) },
         ],
       },
@@ -650,7 +652,7 @@ export const ROOMS = [
           {
             id: 'knight', rect: R5A.knight,
             click: (g) => {
-              if (g.flag('shield')) return g.say('기사가 방패를 내려놓았다.');
+              if (g.flag('shield')) return g.fun(['기사가 방패를 내려놓았다.', '기사 투구를 똑똑 두드렸다. 텅텅 비었다.', { e: '⚔️', t: '기사에게 경례! …기사도 경례했다!?' }]);
               g.openLock({
                 title: '기사의 방패', code: 'WAKE', chars: 'letters',
                 onOpen: () => { g.set('shield'); g.sound('clunk'); g.give('alarm', '방패 속에 멈춘 자명종이 들어 있다!'); },
@@ -660,20 +662,20 @@ export const ROOMS = [
           {
             id: 'glass', rect: R5A.glass,
             click: (g) => {
-              if (g.flag('barrier')) return g.say('무지개 빛이 복도를 비춘다.');
+              if (g.flag('barrier')) return g.fun(['무지개 빛이 복도를 비춘다.', '무지개 빛 아래 서니 옷이 알록달록해졌다.', { e: '🌈', t: '무지개 빛에 손을 대니 손가락이 일곱 색깔이 됐다!' }]);
               g.puzzle('glass', () => { g.set('barrier'); g.sound('rainbow'); g.give('q3', '무지개 빛이 쏟아지며 결계가 사라졌다!'); });
             },
           },
           {
             id: 'chest', rect: R5A.chest,
             click: (g) => {
-              if (g.flag('chest')) return g.say('텅 빈 보물 상자다.');
+              if (g.flag('chest')) return g.fun(['텅 빈 보물 상자다.', '상자 안에서 종소리가 아직 울린다. 띵~', { e: '👑', t: '상자 바닥에서 종이 왕관을 찾았다! 써 보니 딱 맞다!' }]);
               g.openBellLock({ title: '보물 상자', code: R5_TOK, onOpen: () => { g.set('chest'); g.sound('creak'); g.give('windkey', '보물 상자 안에 태엽 열쇠가 있다!'); } });
             },
           },
-          { id: 'vase', rect: R5A.vase, click: (g) => g.once('vase', () => g.give('q1', '꽃 사이에 쪽지가 꽂혀 있다!'), '향기로운 꽃이다.') },
-          { id: 'torchL', rect: R5A.torchL, click: (g) => g.once('torch', () => g.give('q2', '횃불 받침에 쪽지가 끼워져 있다!'), '횃불이 일렁인다.') },
-          { id: 'torchR', rect: R5A.torchR, click: (g) => g.say('횃불이 일렁인다.') },
+          { id: 'vase', rect: R5A.vase, click: (g) => g.once('vase', () => g.give('q1', '꽃 사이에 쪽지가 꽂혀 있다!'), ['향기로운 꽃이다.', '꽃 향기를 킁킁… 에취!', { e: '🐝', t: '꽃 속에서 꿀벌이 윙~ 하고 날아갔다!' }]) },
+          { id: 'torchL', rect: R5A.torchL, click: (g) => g.once('torch', () => g.give('q2', '횃불 받침에 쪽지가 끼워져 있다!'), ['횃불이 일렁인다.', '횃불에 손을 쬐니 따뜻하다.', { e: '🍡', t: '횃불에 마시멜로를 구웠다! 노릇노릇~' }]) },
+          { id: 'torchR', rect: R5A.torchR, fun: ['횃불이 일렁인다.', '횃불 그림자가 괴물처럼 커졌다. 무섭다…', { e: '🐉', t: '그림자로 용을 만들었다! 크아앙~' }] },
           { id: 'arch', rect: R5A.arch, click: (g) => g.view(1) },
         ],
       },
@@ -686,8 +688,7 @@ export const ROOMS = [
             click: (g) => {
               if (g.flag('awake')) return g.boss(() => g.escape());
               if (!g.has('ringer')) {
-                g.sound('snore');
-                return g.locked(g.has('alarm') ? '드르렁… 멈춘 자명종으로는 안 깬다.' : '드르렁… 쿨쿨… 아무리 불러도 안 일어난다.');
+                return g.fun([{ t: g.has('alarm') ? '드르렁… 멈춘 자명종으로는 안 깬다.' : '드르렁… 쿨쿨… 아무리 불러도 안 일어난다.', s: 'snore' }, { t: '대마왕 코를 간지럽혔다. 에… 에… 에… 안 일어난다.', s: 'snore' }, { e: '💨', t: '드르렁… 뿌웅~ 대마왕이 자면서 방귀를 뀌었다! 으악!', s: 'fart' }]);
               }
               g.take('ringer');
               g.set('awake');
@@ -700,12 +701,12 @@ export const ROOMS = [
           {
             id: 'clock', rect: R5B.clock,
             click: (g) => {
-              if (g.flag('clock')) return g.say('째깍째깍 시계가 다시 간다.');
+              if (g.flag('clock')) return g.fun(['째깍째깍 시계가 다시 간다.', '시계추를 따라 고개를 좌우로… 졸리다.', { e: '🐭', t: '시계 속에서 생쥐가 쪼르르! 시계 위로 올라갔다!' }]);
               g.puzzle('clock', () => { g.set('clock'); g.sound('bong'); g.give('q4', '댕댕댕… 시계 속에서 쪽지가 나왔다!'); });
             },
           },
-          { id: 'portal', rect: R5B.portal, click: (g) => g.say('검은 무지개가 빙글빙글 소용돌이친다.') },
-          { id: 'carpet', rect: R5B.carpet, click: (g) => g.star('카펫 끝에 황금 별이 떨어져 있었다!', '푹신한 빨간 카펫이다.') },
+          { id: 'portal', rect: R5B.portal, fun: ['검은 무지개가 빙글빙글 소용돌이친다.', '소용돌이를 보니 어지럽다… 빙글빙글.', { e: '🌀', t: '소용돌이에 양말 한 짝을 던졌다! …사라졌다.' }] },
+          { id: 'carpet', rect: R5B.carpet, click: (g) => g.star('카펫 끝에 황금 별이 떨어져 있었다!', ['푹신한 빨간 카펫이다.', '레드카펫을 걸으니 연예인이 된 기분!', { e: '📸', t: '찰칵찰칵! 레드카펫 포즈를 잡았다!' }]) },
           { id: 'arch', rect: R5B.arch, click: (g) => g.view(0) },
         ],
       },
