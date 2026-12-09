@@ -54,3 +54,6 @@ assets/rooms/       방 그림 (2칸짜리 방은 a·b)
 ## 선생님 점검용
 내 컴퓨터에서 `python -m http.server`로 열고 주소 끝에 `?debug&local=1`을 붙이면 누를 수 있는 자리가 점선으로 보입니다(배포 주소에서는 안 켜짐).
 콘솔에서 `__dbg.startRoom(2)` → 3마을로 바로 이동 (0부터 셉니다).
+
+## 새 판을 올릴 때
+크롬북이 예전 파일을 기억하지 않도록, `index.html`의 `style.css?v=숫자`·`main.js?v=숫자`와 `src` 안 `import ... from './○○.js?v=숫자'`의 숫자를 모두 하나씩 올려 주세요.
