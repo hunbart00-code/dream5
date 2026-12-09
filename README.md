@@ -30,6 +30,12 @@ assets/rooms/       방 그림 (2칸짜리 방은 a·b)
 
 숫자 자물쇠 번호는 그 방 쪽지 퀴즈를 맞히면 하나씩 나옵니다. 번호를 바꾸려면 `rooms.js`의 `code`를 고치세요.
 
+## 주소·서버
+- 학생: https://hunbart00-code.github.io/dream5/
+- 선생님: 첫 화면 오른쪽 위 [선생님] (주소 끝에 #teacher 를 붙여도 됨)
+- 서버: Firebase dream5-escape (실시간 DB 싱가포르, 익명 로그인, 규칙은 firebase/database.rules.json)
+- 배경음악: assets/music (제미나이 '음악 만들기'로 만든 곡을 64kbps로 줄임)
+
 ## 깃허브 페이지에 올리기
 폴더 구조 그대로 올리고 Settings → Pages → main / (root). (Three.js·글꼴은 인터넷에서 불러옴)
 

@@ -352,6 +352,7 @@ function startRoom(i) {
   updateHUD();
   save();
   Music.play('v' + r.village);
+  Music.preload(r.village < 5 ? ['v' + (r.village + 1)] : ['boss', 'ending']);
 }
 
 function renderView(instant) {
@@ -1074,12 +1075,11 @@ function newGame(from) {
 // 처음 화면을 한 번 누르면 소리 준비 + 처음 화면 음악
 $('title').addEventListener('pointerdown', () => {
   Sound.init();
-  Music.preload(MUSIC_KEYS);
   if (game.state === 'title') Music.play('title');
 });
 $('btnStart').addEventListener('click', () => {
   Sound.init();
-  Music.preload(MUSIC_KEYS);
+  Music.preload(['v1']);
   Sound.click();
   clearSave();
   newGame(null);
@@ -1094,7 +1094,7 @@ $('btnStart').addEventListener('click', () => {
 });
 $('btnContinue').addEventListener('click', () => {
   Sound.init();
-  Music.preload(MUSIC_KEYS);
+  Music.preload(['v1']);
   Sound.click();
   newGame(ME.id && ME.p ? fromServer(ME.p) : loadSave());
   game.state = 'transition';
@@ -1279,7 +1279,7 @@ if (DEBUG) {
     game, ROOMS, startRoom, frame, openCloset, showHint, escapeRoom, closePop, chooseAnswer, newGame, startIntro, endIntro,
     get quiz() { return quiz; }, get popKind() { return popKind; },
     click(id) { const s = curView().spots.find((k) => k.id === id); const el = document.querySelector(`.spot[data-id="${id}"]`); s.click(api(el)); },
-    playScenes, get scene() { return scene; }, views, curView,
+    playScenes, get scene() { return scene; }, views, curView, Music, Sound,
     bag(id) { useBagItem(id, document.querySelector(`#bag .slot[data-id="${id}"]`)); },
     correctIndex() { return quiz ? quiz.order.indexOf(quiz.q.answer - 1) : -1; },
   };
