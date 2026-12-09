@@ -105,6 +105,7 @@ export const ROOMS = [
         id: 'window', rect: [63, 28, 14.5, 24.5],
         click: (g) => {
           if (g.flag('rainbowDone')) return g.fun(['구름이 반짝반짝 빛난다.', '구름이 솜사탕 같다. 배고프다…', { e: '💖', t: '구름 하나가 하트 모양으로 변했다!' }]);
+          if (!g.flag('safe')) return g.locked('창문이 꽉 닫혀 있다.');
           g.openOrder('clouds', () => { g.set('rainbowDone'); g.say('철컥! 어디선가 자물쇠 풀리는 소리가 났다.', 'unlock'); });
         },
       },
@@ -131,7 +132,7 @@ export const ROOMS = [
       { id: 'sky', rect: [78, 16, 7, 12], fun: ['천창으로 하늘이 보인다.', '구름이 엄청 빨리 지나간다. 슝슝!', { e: '🐦', t: '새 한 마리가 천창에 부딪혔다. 콩! …괜찮아 보인다.' }] },
     ],
     notes: {
-      rainbow: { kind: 'dots', colors: ['#ff5d73', '#ff9f43', '#ffd93d', '#6bd96b', '#4fa8ff'] },
+      rainbow: { kind: 'dots', colors: ['#6bd96b', '#ff5d73', '#4fa8ff', '#ffd93d', '#ff9f43'] },
     },
     puzzles: {
       clouds: {
@@ -145,7 +146,7 @@ export const ROOMS = [
           { color: '#69db7c', x: 28, y: 72 },
           { color: '#4dabf7', x: 72, y: 72 },
         ],
-        answer: [0, 1, 2, 3, 4],
+        answer: [3, 0, 4, 2, 1],
       },
     },
     hints: (g) => {
@@ -154,7 +155,7 @@ export const ROOMS = [
       if (!g.got('q2') || !g.got('q3')) return '벽에 걸린 그림이랑 책장도 수상해.';
       if (!g.quizDone(3)) return '가방 속 쪽지를 눌러 봐!';
       if (!g.flag('safe')) return '쪽지 숫자를 차례대로 금고에!';
-      if (!g.flag('rainbowDone')) return '창밖 구름을 무지개 순서대로!';
+      if (!g.flag('rainbowDone')) return '무지개 쪽지 색 순서대로 창밖 구름을!';
       if (!g.got('key')) return '철컥 소리는 침대 옆에서 났어!';
       return '황금 열쇠로 문을 열자!';
     },

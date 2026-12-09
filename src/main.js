@@ -3,12 +3,12 @@
 //  방 그림 조사 · 가방 · 아이템 쓰기 · 퀴즈 자물쇠 · 순서 퍼즐
 //  요정 힌트 · 꾸미기 · 오프닝 · 엔딩 · 저장
 // =============================================================
-import { ROOMS, JOKE_TOTAL } from './rooms.js?v=13';
-import { QUESTIONS, QUIZ_SETTINGS } from './questions.js?v=13';
-import { HATS, CAPES } from './player.js?v=13';
-import { Avatar } from './avatar.js?v=13';
-import { Sound, Music } from './sound.js?v=13';
-import { Net, ONLINE } from './net.js?v=13';
+import { ROOMS, JOKE_TOTAL } from './rooms.js?v=14';
+import { QUESTIONS, QUIZ_SETTINGS } from './questions.js?v=14';
+import { HATS, CAPES } from './player.js?v=14';
+import { Avatar } from './avatar.js?v=14';
+import { Sound, Music } from './sound.js?v=14';
+import { Net, ONLINE } from './net.js?v=14';
 const MUSIC_KEYS = ['title', 'v1', 'v2', 'v3', 'v4', 'v5', 'boss', 'ending'];
 
 const $ = (id) => document.getElementById(id);
