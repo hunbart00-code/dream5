@@ -134,6 +134,7 @@ body[data-screen="play"] #bg, body[data-screen="popup"] #bg { background-image: 
 #introTxt { font-size: 30px; white-space: nowrap; }
 #introNext { position: absolute; right: 22px; bottom: 12px; font-style: normal; font-size: 20px; color: var(--pink); animation: blink 0.9s infinite; }
 #btnSkip { left: 1074px; top: 24px; width: 190px; height: 58px; font-size: 22px; }
+#btnSceneOut { left: 868px; top: 24px; width: 190px; height: 58px; font-size: 22px; }
 @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
 
 #introBg { position: fixed; inset: 0; overflow: hidden; display: none; pointer-events: none; }
@@ -463,6 +464,7 @@ button.slot.sel { border-color: #a77bff; background: #f4eeff; box-shadow: 0 3px 
 #tHead { left: 24px; top: 16px; width: 1152px; height: 56px; display: flex; align-items: center; justify-content: space-between; }
 #tTitle { font-size: 30px; color: var(--purple); white-space: nowrap; }
 #btnTOut { width: 120px; height: 50px; font-size: 21px; }
+#btnTScenes { width: 150px; height: 50px; font-size: 21px; margin-left: auto; margin-right: 12px; }
 #tCols { left: 24px; top: 84px; }
 #tList { left: 24px; top: 128px; width: 1152px; height: 528px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
 .trow { width: 1152px; height: 46px; display: grid; grid-template-columns: 90px 110px 80px 80px 80px 120px 200px 80px 1fr; align-items: center; font-size: 20px; flex: 0 0 auto; border-radius: 12px; padding: 0 8px; }

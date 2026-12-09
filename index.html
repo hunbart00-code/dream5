@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=15">
+  <link rel="stylesheet" href="style.css?v=16">
   <script type="importmap">
     { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
   </script>
@@ -55,6 +55,7 @@
       <div id="tCard" class="card">
         <div id="tHead">
           <div id="tTitle">탈출왕 진행 상황</div>
+          <button id="btnTScenes" class="btn">컷신 보기</button>
           <button id="btnTOut" class="btn">나가기</button>
         </div>
         <div id="tCols" class="trow th"><span>번호</span><span>지금</span><span>열쇠</span><span>별</span><span>틀림</span><span>시간</span><span>최고 기록</span><span>완주</span><span></span></div>
@@ -69,6 +70,7 @@
         <span id="introTxt"></span>
         <i id="introNext" class="hidden">▼</i>
       </div>
+      <button id="btnSceneOut" class="btn hidden">그만 보기</button>
       <button id="btnSkip" class="btn">건너뛰기 ▶▶</button>
     </section>
 
@@ -135,6 +137,6 @@
   <div id="fade"></div>
   <div id="rotate">📱↻</div>
 
-  <script type="module" src="src/main.js?v=15"></script>
+  <script type="module" src="src/main.js?v=16"></script>
 </body>
 </html>

@@ -3,12 +3,12 @@
 //  방 그림 조사 · 가방 · 아이템 쓰기 · 퀴즈 자물쇠 · 순서 퍼즐
 //  요정 힌트 · 꾸미기 · 오프닝 · 엔딩 · 저장
 // =============================================================
-import { ROOMS, JOKE_TOTAL } from './rooms.js?v=15';
-import { QUESTIONS, QUIZ_SETTINGS } from './questions.js?v=15';
-import { HATS, CAPES } from './player.js?v=15';
-import { Avatar } from './avatar.js?v=15';
-import { Sound, Music } from './sound.js?v=15';
-import { Net, ONLINE } from './net.js?v=15';
+import { ROOMS, JOKE_TOTAL } from './rooms.js?v=16';
+import { QUESTIONS, QUIZ_SETTINGS } from './questions.js?v=16';
+import { HATS, CAPES } from './player.js?v=16';
+import { Avatar } from './avatar.js?v=16';
+import { Sound, Music } from './sound.js?v=16';
+import { Net, ONLINE } from './net.js?v=16';
 const MUSIC_KEYS = ['title', 'v1', 'v2', 'v3', 'v4', 'v5', 'boss', 'ending'];
 
 const $ = (id) => document.getElementById(id);
@@ -412,7 +412,7 @@ function endIntro() {
     done();
   });
 }
-$('intro').addEventListener('pointerdown', (e) => { if (e.target.closest('#btnSkip')) return; nextIntro(); });
+$('intro').addEventListener('pointerdown', (e) => { if (e.target.closest('#btnSkip, #btnSceneOut')) return; nextIntro(); });
 $('btnSkip').addEventListener('click', () => { if (game.state === 'intro') endIntro(); });
 
 /* =============================================================
@@ -2433,6 +2433,30 @@ function drawTeacher() {
     try { if (act === 'pin') await Net.resetPin(id); else await Net.delStu(id); Sound.unlock(); } catch (e) { Sound.locked(); }
   }));
 }
+// 선생님: 컷신만 처음부터 끝까지 이어 보기 (패스 = 다음 컷신)
+const SCENE_ORDER = ['opening', 't1', 't2', 't3', 't4', 'final', 'opening2', 't6', 't7', 't8', 't9', 'final2'];
+let tScenes = false;
+function teacherScenes(i) {
+  if (!tScenes || i >= SCENE_ORDER.length) {
+    tScenes = false;
+    $('btnSkip').textContent = '건너뛰기 ▶▶';
+    $('btnSceneOut').classList.add('hidden');
+    Music.play(null);
+    showScreen('teacher');
+    game.state = 'teacher';
+    return;
+  }
+  playScenes(SCENE_ORDER[i], () => teacherScenes(i + 1));
+}
+$('btnTScenes').addEventListener('click', () => {
+  Sound.click();
+  tScenes = true;
+  $('btnSkip').textContent = '패스 ▶▶';
+  $('btnSceneOut').classList.remove('hidden');
+  game.state = 'transition';
+  fadeTo(() => teacherScenes(0));
+});
+$('btnSceneOut').addEventListener('click', () => { if (game.state !== 'intro') return; tScenes = false; endIntro(); });
 $('btnTOut').addEventListener('click', () => {
   Sound.click();
   if (tStop) tStop();
