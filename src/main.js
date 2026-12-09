@@ -3,12 +3,12 @@
 //  방 그림 조사 · 가방 · 아이템 쓰기 · 퀴즈 자물쇠 · 순서 퍼즐
 //  요정 힌트 · 꾸미기 · 오프닝 · 엔딩 · 저장
 // =============================================================
-import { ROOMS, JOKE_TOTAL } from './rooms.js?v=10';
-import { VILLAGES, QUIZ_SETTINGS } from './questions.js?v=10';
-import { HATS, CAPES } from './player.js?v=10';
-import { Avatar } from './avatar.js?v=10';
-import { Sound, Music } from './sound.js?v=10';
-import { Net, ONLINE } from './net.js?v=10';
+import { ROOMS, JOKE_TOTAL } from './rooms.js?v=11';
+import { VILLAGES, QUIZ_SETTINGS } from './questions.js?v=11';
+import { HATS, CAPES } from './player.js?v=11';
+import { Avatar } from './avatar.js?v=11';
+import { Sound, Music } from './sound.js?v=11';
+import { Net, ONLINE } from './net.js?v=11';
 const MUSIC_KEYS = ['title', 'v1', 'v2', 'v3', 'v4', 'v5', 'boss', 'ending'];
 
 const $ = (id) => document.getElementById(id);
@@ -240,6 +240,18 @@ const SCENES = {
     { t: '다리 끝에는 파스텔빛 무지개 성이 서 있었다.', img: 'assets/story/t4b.jpg' },
     { t: '성 안에서 커다란 코 고는 소리가 들려왔다… 드르렁~', img: 'assets/story/t4b.jpg' },
     { t: '"졸음 대마왕이야! 대마왕을 깨워야 꿈에서 나갈 수 있어!"', who: '나루', img: 'assets/story/t4b.jpg' },
+  ],
+  t6: [
+    { t: '탑승교 문이 열리자 장난감 같은 비행기가 기다리고 있었다.', img: 'assets/story/t6a.jpg', flash: true },
+    { t: '부웅~ 구름 바다 위로 하얀 박물관 섬이 보였다.', img: 'assets/story/t6a.jpg' },
+    { t: '그런데 박물관 앞 동상들이 뭔가 이상하다…?', img: 'assets/story/t6b.jpg' },
+    { t: '"마녀가 박물관 이름표를 몽땅 뒤섞었나 봐!"', who: '나루', img: 'assets/story/t6b.jpg' },
+  ],
+  t7: [
+    { t: '보석 금고가 열리자 그 너머로 밤하늘 길이 이어졌다.', img: 'assets/story/t7a.jpg', flash: true },
+    { t: '별빛을 따라 걷다 보니 어느새 깜깜한 밤이 되었다.', img: 'assets/story/t7a.jpg' },
+    { t: '달빛 아래 동물원 정문이 나타났다. 부엉~', img: 'assets/story/t7b.jpg' },
+    { t: '"쉿, 동물들이 자고 있어. 동물원 규칙을 잘 지켜야 해!"', who: '나루', img: 'assets/story/t7b.jpg' },
   ],
   final: [
     { t: '따르르르릉!!! 자명종 소리가 성 안을 가득 채웠다.', img: 'assets/story/t5a.jpg', flash: true },
@@ -534,6 +546,7 @@ function api(el) {
     openArrowLock: (opt) => openArrowLock(opt),
     openPatternLock: (opt) => openPatternLock(opt),
     openBellLock: (opt) => openBellLock(opt),
+    openGemLock: (opt) => openGemLock(opt),
     ring: (n) => ring(n),
     openOrder: (id, done) => openPuzzle(id, done),
     puzzle: (id, done) => openPuzzle(id, done),
@@ -729,7 +742,9 @@ function starMapSVG(on) {
   return `<svg class="starmap" viewBox="0 0 400 340"><circle cx="200" cy="170" r="150" fill="none" stroke="#e8dcc0" stroke-width="3" stroke-dasharray="6 8"/><polyline points="${line}" fill="none" stroke="#f0b400" stroke-width="4" stroke-linejoin="round"/>${pts.map((p, i) => star(p, on.includes(i))).join('')}</svg>`;
 }
 // 퀴즈 카드가 알려 주는 것 (방마다 다름)
-const TOK_WORD = { digit: '숫자', arrow: '화살표', symbol: '그림', dot: '점', note: '음', flag: '국기' };
+const TOK_WORD = { digit: '숫자', arrow: '화살표', symbol: '그림', dot: '점', note: '음', flag: '국기', gem: '보석' };
+const GEMS = { R: '#ff5d73', B: '#4dabf7', G: '#51cf66', Y: '#ffd43b', P: '#b197fc', O: '#ff922b' };
+const gemSVG = (c, w = 60) => `<svg class="gem" viewBox="0 0 40 36" width="${w}" height="${w * 0.9}"><path d="M8 2h24l8 10-20 22L0 12z" fill="${GEMS[c] || '#ccc'}"/><path d="M8 2l4 10h16l4-10M0 12h40M12 12l8 22 8-22" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.6"/><path d="M12 12l8-10 8 10z" fill="rgba(255,255,255,.35)"/></svg>`;
 // 국기 (그림 문자 대신 직접 그림: 윈도우에서도 똑같이 보이게)
 const FLAG_SVG = {
   KR: '<rect width="30" height="20" fill="#fff"/><path d="M10.2 7.1a5 5 0 0 1 9.6 5.8a2.5 2.5 0 0 0-4.8-1.5a2.5 2.5 0 0 1-4.8-4.3z" fill="#cd2e3a"/><path d="M19.8 12.9a5 5 0 0 1-9.6-5.8a2.5 2.5 0 0 0 4.8 1.5a2.5 2.5 0 0 1 4.8 4.3z" fill="#0047a0"/><g fill="#111"><rect x="3" y="2.6" width="5" height="1" transform="rotate(34 5.5 3.1)"/><rect x="3.6" y="4.1" width="5" height="1" transform="rotate(34 6.1 4.6)"/><rect x="22" y="15" width="5" height="1" transform="rotate(34 24.5 15.5)"/><rect x="21.4" y="13.5" width="5" height="1" transform="rotate(34 23.9 14)"/><rect x="22" y="3.6" width="5" height="1" transform="rotate(-34 24.5 4.1)"/><rect x="3" y="15.4" width="5" height="1" transform="rotate(-34 5.5 15.9)"/></g>',
@@ -758,6 +773,7 @@ function tokHTML(t, big, r = room()) {
   if (ty === 'dot') return dotSVG(t, big ? 170 : 34);
   if (ty === 'note') { const b = BELLS.find((x) => x[0] === t) || BELLS[0]; return `<span class="bell-tok ${big ? 'big' : ''}" style="--c:${b[1]}">${t}</span>`; }
   if (ty === 'flag') return flagSVG(t, big ? 210 : 30);
+  if (ty === 'gem') return gemSVG(t, big ? 170 : 30);
   return `<span class="tok-${ty}">${t}</span>`;
 }
 function revealHTML(k, r = room()) {
@@ -1152,6 +1168,12 @@ function openPuzzle(id, done) {
   if (k === 'match') return openMatch(pz, done);
   if (k === 'belt') return openBelt(pz, done);
   if (k === 'words') return openWords(pz, done);
+  if (k === 'shadow') return openShadow(pz, done);
+  if (k === 'labels') return openLabels(pz, done);
+  if (k === 'laser') return openLaser(pz, done);
+  if (k === 'torch') return openTorch(pz, done);
+  if (k === 'snap') return openSnap(pz, done);
+  if (k === 'signs') return openSigns(pz, done);
   return openOrder(pz, done);
 }
 let winGuard = 0;
@@ -1420,6 +1442,250 @@ function openWords(pz, done) {
     drawLine();
   });
   drawLine();
+}
+
+/* ---------- 보석 자물쇠: 보석을 눌러 구멍에 차례로 끼우기 ---------- */
+function openGemLock(opt) {
+  const code = opt.code, set = opt.gems || Object.keys(GEMS);
+  const put = [];
+  openPop('gemlock', opt.title || '보석 금고', `
+    <div class="gemdoor"><div class="row-center gemslots">${code.map((_, i) => `<button class="gslot" data-k="${i}"></button>`).join('')}</div></div>
+    <div class="row-center gemtray">${set.map((c) => `<button class="gbtn" data-c="${c}">${gemSVG(c, 56)}</button>`).join('')}</div>
+    <div class="btns gembtns"><button id="btnGemOk" class="btn big">열기</button></div>`);
+  const draw = () => document.querySelectorAll('.gslot').forEach((b, k) => { b.innerHTML = put[k] ? gemSVG(put[k], 52) : ''; b.classList.toggle('full', !!put[k]); });
+  document.querySelectorAll('.gbtn').forEach((b) => b.addEventListener('click', () => {
+    if (lockBusy() || put.length >= code.length) return;
+    put.push(b.dataset.c);
+    Sound.tone({ f: 880 + put.length * 120, d: 0.16, type: 'sine', v: 0.12 });
+    draw();
+  }));
+  document.querySelectorAll('.gslot').forEach((b) => b.addEventListener('click', () => { if (lockBusy()) return; const k = +b.dataset.k; if (k < put.length) { put.splice(k, 1); Sound.click(); draw(); } }));
+  let done = false;
+  $('btnGemOk').addEventListener('click', () => {
+    if (done || lockBusy()) return;
+    if (put.length === code.length && put.every((c, i) => c === code[i])) { done = true; lockRight(opt); return; }
+    lockWrong(); put.length = 0; draw();
+  });
+}
+
+/* ---------- 그림자 맞추기: 그림자를 보고 영어 문장 고르기 (세 번 연달아) ---------- */
+function openShadow(pz, done) {
+  let round = 0, busy = false;
+  const order = shuffle(pz.rounds.map((_, i) => i));
+  openPop('shadow', pz.title, `
+    <div class="shbox"><div class="shask say">${escapeHTML(pz.ask || 'What are these?')}</div><div class="shcase"><span class="shpic"></span></div></div>
+    <div class="shopts"></div>
+    <div class="row-center seqdots shdots">${pz.rounds.map(() => '<i></i>').join('')}</div>`);
+  const show = () => {
+    const r = pz.rounds[order[round]];
+    const pic = $('popBody').querySelector('.shpic');
+    pic.textContent = r.e; pic.classList.remove('lit');
+    const opts = shuffle(r.opts.map((_, i) => i));
+    $('popBody').querySelector('.shopts').innerHTML = opts.map((i) => `<button class="btn shopt" data-i="${i}">${escapeHTML(r.opts[i])}</button>`).join('');
+    $('popBody').querySelectorAll('.shopt').forEach((b) => { fitText(b, 24, 15); b.addEventListener('click', () => pick(+b.dataset.i, b)); });
+    document.querySelectorAll('.shdots i').forEach((d, k) => { d.className = k < round ? 'on' : ''; d.style.background = k < round ? '#ffd84d' : ''; });
+  };
+  const pick = (i, b) => {
+    if (busy || lockBusy() || round >= pz.rounds.length) return;
+    busy = true;
+    const r = pz.rounds[order[round]];
+    if (i === r.a) {
+      b.classList.add('ok'); $('popBody').querySelector('.shpic').classList.add('lit'); Sound.correct();
+      round++;
+      setTimeout(() => { if (round >= pz.rounds.length) { document.querySelectorAll('.shdots i').forEach((d) => { d.className = 'on'; d.style.background = '#ffd84d'; }); puzzleWin(done); } else { busy = false; show(); } }, 800);
+    } else {
+      b.classList.add('bad'); round = 0;
+      setTimeout(() => { lockWrong(); shuffle(order); show(); busy = false; }, 350);
+    }
+  };
+  show();
+}
+
+/* ---------- 이름표 붙이기: 영어 이름표를 끌어다(또는 눌러서) 전시물 아래에 ---------- */
+function openLabels(pz, done) {
+  const items = pz.items, n = items.length;
+  const at = Array(n).fill(null); // 전시물 칸 → 이름표 번호
+  let sel = null, busy = false;
+  const labelsOrder = shuffle(items.map((_, i) => i));
+  openPop('labels', pz.title, `
+    <div class="row-center lbexh">${items.map((it, k) => `<div class="lbitem"><span class="lbpic">${it.e}</span><i class="lbstand"></i><button class="lbslot" data-k="${k}"></button></div>`).join('')}</div>
+    <div class="row-center lbtray"></div>
+    <div class="btns lbbtns"><button id="btnLbOk" class="btn big">확인</button></div>`);
+  const draw = () => {
+    $('popBody').querySelectorAll('.lbslot').forEach((b, k) => { b.textContent = at[k] === null ? '' : items[at[k]].w; b.classList.toggle('full', at[k] !== null); });
+    const used = new Set(at.filter((v) => v !== null));
+    $('popBody').querySelector('.lbtray').innerHTML = labelsOrder.map((i) => `<button class="btn lbl ${used.has(i) ? 'used' : ''} ${sel === i ? 'sel' : ''}" data-i="${i}">${escapeHTML(items[i].w)}</button>`).join('');
+    $('popBody').querySelectorAll('.lbl').forEach((b) => b.addEventListener('pointerdown', (e) => startDrag(e, +b.dataset.i, b)));
+  };
+  const place = (i, k) => { const old = at.indexOf(i); if (old >= 0) at[old] = null; at[k] = i; sel = null; Sound.pop(); draw(); };
+  let drag = null;
+  const startDrag = (e, i, b) => {
+    if (busy || lockBusy() || at.includes(i)) return;
+    e.preventDefault();
+    const g = b.cloneNode(true); g.classList.add('ghost'); document.body.appendChild(g);
+    const k = scaleK();
+    g.style.transform = `scale(${k})`; g.style.transformOrigin = '0 0';
+    drag = { i, g, x0: e.clientX, y0: e.clientY, moved: false };
+    const mv = (ev) => { drag.moved = drag.moved || Math.hypot(ev.clientX - drag.x0, ev.clientY - drag.y0) > 8; g.style.left = (ev.clientX - 40 * k) + 'px'; g.style.top = (ev.clientY - 30 * k) + 'px'; };
+    const up = (ev) => {
+      window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up);
+      g.remove();
+      const d = drag; drag = null;
+      if (!d.moved) { sel = sel === d.i ? null : d.i; Sound.click(); draw(); return; }
+      const t = document.elementFromPoint(ev.clientX, ev.clientY);
+      const slot = t && t.closest && t.closest('.lbslot');
+      if (slot) place(d.i, +slot.dataset.k); else draw();
+    };
+    mv(e);
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+  };
+  $('popBody').querySelectorAll('.lbslot').forEach((b) => b.addEventListener('click', () => {
+    if (busy || lockBusy()) return;
+    const k = +b.dataset.k;
+    if (sel !== null) return place(sel, k);
+    if (at[k] !== null) { at[k] = null; Sound.click(); draw(); }
+  }));
+  $('btnLbOk').addEventListener('click', () => {
+    if (busy || lockBusy()) return;
+    if (at.some((v) => v === null)) { shakePop(); return; }
+    if (at.every((v, k) => v === k)) { busy = true; puzzleWin(done); return; }
+    lockWrong(); at.fill(null); sel = null; draw();
+  });
+  draw();
+}
+
+/* ---------- 레이저 복도: 앞 레이저가 꺼졌을 때만 한 칸씩 ---------- */
+function openLaser(pz, done) {
+  const beams = pz.beams; // [{p: 주기(ms), on: 켜진 시간(ms), o: 시작 어긋남}]
+  let pos = 0, busy = false, won = false;
+  openPop('laser', pz.title, `
+    <div class="lzhall">${beams.map((_, i) => `<i class="lzb" data-i="${i}" style="left:${(i + 1) * (100 / (beams.length + 1))}%"></i>`).join('')}
+      <span class="lzgoal">${pz.goal || '💎'}</span><span class="lzme">${pz.me || '🏃'}</span></div>
+    <div class="btns lzbtns"><button id="btnLzGo" class="btn big">▶</button></div>`);
+  const t0 = performance.now();
+  const isOn = (i, t) => { const b = beams[i]; return ((t - t0 + b.o) % b.p) < b.on; };
+  const me = $('popBody').querySelector('.lzme');
+  const place = () => { me.style.left = `calc(${(pos + 0.5) * (100 / (beams.length + 1))}% - 28px)`; };
+  const tick = setInterval(() => {
+    if (popKind !== 'laser') { clearInterval(tick); return; }
+    const t = performance.now();
+    document.querySelectorAll('.lzb').forEach((el, i) => el.classList.toggle('on', isOn(i, t)));
+  }, 50);
+  $('btnLzGo').addEventListener('click', () => {
+    if (busy || won || lockBusy()) return;
+    const next = pos; // 다음에 지날 레이저 번호
+    if (next >= beams.length) return;
+    if (isOn(next, performance.now())) {
+      busy = true;
+      Sound.alarm(); me.classList.add('zap'); shakePop();
+      setTimeout(() => { pos = 0; place(); me.classList.remove('zap'); busy = false; }, 700);
+      return;
+    }
+    pos++; place(); Sound.step();
+    if (pos >= beams.length) { won = true; clearInterval(tick); setTimeout(() => { me.classList.add('goal'); puzzleWin(done); }, 300); }
+  });
+  place();
+}
+
+/* ---------- 손전등 찾기: 어둠 속을 비춰서 숨은 동물 찾아 누르기 ---------- */
+function openTorch(pz, done) {
+  const found = new Set();
+  openPop('torch', pz.title, `
+    <div class="tchbox">
+      ${pz.props.map((p) => `<span class="tprop" style="left:${p.x}%;top:${p.y}%;font-size:${p.s || 64}px">${p.e}</span>`).join('')}
+      ${pz.animals.map((a, i) => `<button class="tani" data-i="${i}" style="left:${a.x}%;top:${a.y}%">${a.e}</button>`).join('')}
+      <div class="tdark"></div>
+    </div>
+    <div class="row-center seqdots tdots">${pz.animals.map(() => '<i></i>').join('')}</div>`);
+  const box = $('popBody').querySelector('.tchbox'), dark = box.querySelector('.tdark');
+  const seen = {};
+  let lx = -999, ly = -999;
+  const R = 70;
+  const light = (cx, cy) => {
+    const b = box.getBoundingClientRect(), k = b.width / 712;
+    lx = (cx - b.left) / k; ly = (cy - b.top) / k;
+    dark.style.setProperty('--x', lx + 'px'); dark.style.setProperty('--y', ly + 'px');
+  };
+  const tick = setInterval(() => {
+    if (popKind !== 'torch') { clearInterval(tick); return; }
+    box.querySelectorAll('.tani').forEach((el) => {
+      const i = +el.dataset.i, a = pz.animals[i];
+      const ax = a.x / 100 * 712 + 30, ay = a.y / 100 * 320 + 30;
+      const near = Math.hypot(ax - lx, ay - ly) < R;
+      seen[i] = near ? (seen[i] || 0) + 1 : 0;
+      el.classList.toggle('seen', found.has(i) || seen[i] >= 3);
+    });
+  }, 100);
+  box.addEventListener('pointermove', (e) => light(e.clientX, e.clientY));
+  box.addEventListener('pointerdown', (e) => light(e.clientX, e.clientY));
+  box.querySelectorAll('.tani').forEach((el) => el.addEventListener('click', () => {
+    const i = +el.dataset.i;
+    if (found.has(i) || !el.classList.contains('seen')) return;
+    found.add(i);
+    el.classList.add('found');
+    Sound.star();
+    const [x, y] = centerOf(el); sparkle(x, y, 16);
+    document.querySelectorAll('.tdots i').forEach((d, k) => { d.className = k < found.size ? 'on' : ''; d.style.background = k < found.size ? '#ffd84d' : ''; });
+    if (found.size >= pz.animals.length) { clearInterval(tick); box.classList.add('allfound'); puzzleWin(done); }
+  }));
+}
+
+/* ---------- 사진 찍기: 튀어나오는 동물 중 찍어도 되는 동물만 찰칵 ---------- */
+function openSnap(pz, done) {
+  const need = pz.need; // 찍어야 할 동물 (순서 없음)
+  const got = [];
+  let busy = false, won = false;
+  const holes = pz.holes || 6;
+  openPop('snap', pz.title, `
+    <div class="snapbox">${Array.from({ length: holes }, (_, i) => `<div class="shole" data-h="${i}"><button class="spop" data-h="${i}"></button><i class="sbush"></i></div>`).join('')}</div>
+    <div class="row-center sfilm"><span class="ssign">${pz.sign || ''}</span>${need.map(() => '<i class="sframe"></i>').join('')}</div>`);
+  const pool = [...need, ...pz.no];
+  let timer = null;
+  const pop = () => {
+    if (popKind !== 'snap' || won) return;
+    const h = Math.floor(Math.random() * holes);
+    const b = document.querySelector(`.spop[data-h="${h}"]`);
+    if (!b || b.classList.contains('up')) { timer = setTimeout(pop, 200); return; }
+    const e = pool[Math.floor(Math.random() * pool.length)];
+    b.textContent = e; b.dataset.e = e; b.classList.add('up');
+    setTimeout(() => b.classList.remove('up'), pz.stay || 1300);
+    timer = setTimeout(pop, (pz.gap || 700) + Math.random() * 400);
+  };
+  const film = () => document.querySelectorAll('.sframe').forEach((f, k) => { f.textContent = got[k] || ''; f.classList.toggle('full', !!got[k]); });
+  document.querySelectorAll('.spop').forEach((b) => b.addEventListener('click', () => {
+    if (busy || won || lockBusy() || !b.classList.contains('up')) return;
+    const e = b.dataset.e;
+    b.classList.remove('up');
+    const box = $('popBody').querySelector('.snapbox');
+    box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash');
+    if (pz.no.includes(e)) { Sound.wrong(); got.length = 0; film(); lockWrong(); return; }
+    Sound.tone({ f: 2400, d: 0.05, type: 'square', v: 0.06, lp: 5000 }); Sound.noise({ d: 0.12, v: 0.08, f: 3000 });
+    if (!got.includes(e)) got.push(e);
+    film();
+    if (need.every((x) => got.includes(x))) { won = true; clearTimeout(timer); puzzleWin(done); }
+  }));
+  timer = setTimeout(pop, 500);
+}
+
+/* ---------- 표지판 대답: Can I ~? 마다 Yes / No 고르기 ---------- */
+function openSigns(pz, done) {
+  const ans = pz.items.map(() => -1);
+  const YN = ['Yes, you can.', "No, you can't."];
+  openPop('signs', pz.title, `
+    <div class="row-center sgrow">${shuffle(pz.items.slice()).map((it) => `<div class="sgcard"><span class="sgic">${it.e}</span><b class="sgmark ${it.ok ? 'ok' : 'no'}">${it.ok ? '○' : '✕'}</b></div>`).join('')}</div>
+    <div class="sglist">${pz.items.map((it, i) => `<div class="sgq"><span class="sgtxt">${escapeHTML(it.q)}</span><button class="btn sgans" data-i="${i}">?</button></div>`).join('')}</div>
+    <div class="btns sgbtns"><button id="btnSgOk" class="btn big">확인</button></div>`);
+  const draw = () => document.querySelectorAll('.sgans').forEach((b, i) => { b.textContent = ans[i] < 0 ? '?' : YN[ans[i]]; b.classList.toggle('yes', ans[i] === 0); b.classList.toggle('no', ans[i] === 1); });
+  document.querySelectorAll('.sgans').forEach((b) => b.addEventListener('click', () => { if (lockBusy()) return; const i = +b.dataset.i; ans[i] = ans[i] === 0 ? 1 : 0; Sound.click(); draw(); }));
+  document.querySelectorAll('.sgtxt').forEach((el) => fitText(el, 24, 15));
+  let won = false;
+  $('btnSgOk').addEventListener('click', () => {
+    if (won || lockBusy()) return;
+    if (ans.some((v) => v < 0)) { shakePop(); return; }
+    if (ans.every((v, i) => v === (pz.items[i].ok ? 0 : 1))) { won = true; puzzleWin(done); return; }
+    lockWrong(); ans.fill(-1); draw();
+  });
+  draw();
 }
 
 const GOAL_MIN = [6, 8, 10, 10, 12, 10, 10, 12, 12, 14]; // 마을마다 목표 시간(분)
@@ -1906,5 +2172,6 @@ if (DEBUG) {
     bag(id) { useBagItem(id, document.querySelector(`#bag .slot[data-id="${id}"]`)); },
     correctIndex() { return quiz ? quiz.order.indexOf(quiz.q.answer - 1) : -1; },
     ME, Net, classOrder,
+    P: { openShadow, openLabels, openLaser, openTorch, openSnap, openSigns, openGemLock, openMatch, openBelt, openWords },
   };
 }

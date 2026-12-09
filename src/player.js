@@ -11,6 +11,8 @@ export const HATS = [
   { id: 'wizard', name: '마법사', icon: '🧙' },
   { id: 'crown', name: '왕관', icon: '👑' },
   { id: 'pilot', name: '기장 모자', icon: '✈️' },
+  { id: 'explorer', name: '탐험가 모자', icon: '🧭' },
+  { id: 'bear', name: '곰돌이 귀', icon: '🐻' },
 ];
 export const CAPES = [
   { id: 'red', name: '빨강', color: 0xff5b6e },
@@ -192,6 +194,23 @@ export class Player {
         part(CYL, gold, 0, 0.75, 0.0, 0.365, 0.04, 0.365, g);
         part(OCT, gold, 0, 0.82, 0.38, 0.09, 0.07, 0.03, g);
         for (const s of [-1, 1]) part(BOX, gold, s * 0.1, 0.82, 0.385, 0.09, 0.03, 0.02, g);
+        break;
+      }
+      case 'explorer': {
+        const khaki = lam(0xd9c08a), band = lam(0x8a5a2b);
+        part(DOME, khaki, 0, 0.7, 0, 0.4, 0.32, 0.4, g);
+        part(CYL, khaki, 0, 0.7, 0, 0.56, 0.04, 0.56, g);
+        part(CYL, band, 0, 0.75, 0, 0.405, 0.06, 0.405, g);
+        part(OCT, lam(0xff7a45), 0.3, 0.8, 0.22, 0.06, 0.06, 0.06, g);
+        break;
+      }
+      case 'bear': {
+        const brown = lam(0x9a6338), pinkEar = lam(0xffb3c7);
+        part(BOX, lam(0x5d3a1f), 0, 0.7, 0, 0.7, 0.05, 0.12, g);
+        for (const s of [-1, 1]) {
+          part(CYL, brown, s * 0.27, 0.86, 0, 0.17, 0.05, 0.17, g).rotation.x = Math.PI / 2;
+          part(CYL, pinkEar, s * 0.27, 0.86, 0.03, 0.1, 0.03, 0.1, g).rotation.x = Math.PI / 2;
+        }
         break;
       }
       default:

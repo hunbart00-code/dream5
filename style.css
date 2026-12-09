@@ -668,3 +668,91 @@ svg.flag { display: inline-block; vertical-align: middle; border-radius: 3px; ov
 .closet-sec button.tile .ti { font-size: 30px; height: 34px; }
 .closet-sec button.tile .tl { font-size: 14px; }
 .closet-sec .swatch { width: 30px; height: 30px; }
+
+/* ---------- 보석 자물쇠 ---------- */
+.gemdoor { left: 146px; top: 6px; width: 420px; height: 168px; border-radius: 34px; background: radial-gradient(circle at 50% 30%, #8a8fb3, #4b4f73); box-shadow: inset 0 0 0 8px #c9ccd8, inset 0 -10px 0 rgba(0, 0, 0, 0.2), 0 8px 0 #3a3d5a; }
+.gemslots { position: absolute; left: 0; top: 0; width: 420px; height: 168px; gap: 16px; }
+.gslot { width: 78px; height: 78px; border-radius: 50%; border: none; background: #2b2e47; box-shadow: inset 0 6px 10px rgba(0, 0, 0, 0.5); cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
+.gslot.full { background: #3a3e5f; box-shadow: inset 0 4px 8px rgba(0, 0, 0, 0.4), 0 0 14px rgba(255, 255, 255, 0.35); }
+.gemtray { left: 0; top: 198px; width: 712px; height: 92px; gap: 14px; }
+.gbtn { width: 82px; height: 82px; border-radius: 18px; border: 3px solid #eee6ff; background: #fff; box-shadow: 0 4px 0 #ddd2fb; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
+.gbtn:active { transform: translateY(3px); }
+.gembtns { left: 0; top: 318px; width: 712px; height: 100px; }
+
+/* ---------- 그림자 맞추기 ---------- */
+.shbox { left: 0; top: 0; width: 712px; height: 204px; }
+.shbox > * { position: absolute; }
+.shask { left: 36px; top: 64px; width: 240px; height: 76px; display: flex; align-items: center; justify-content: center; font-size: 28px; white-space: nowrap; }
+.shcase { left: 300px; top: 0; width: 376px; height: 200px; border-radius: 22px; background: radial-gradient(circle at 50% 45%, #fff6d8 0%, #ffe3a3 38%, #3b2f5c 72%); box-shadow: inset 0 0 0 6px #c9a46a, 0 6px 0 #8a6a3a; display: flex; align-items: center; justify-content: center; }
+.shpic { font-size: 128px; line-height: 1; filter: brightness(0) drop-shadow(0 0 6px rgba(255, 255, 255, 0.4)); transition: filter 0.3s; }
+.shpic.lit { filter: none; animation: popin 0.4s ease-out; }
+.shopts { left: 36px; top: 216px; width: 640px; height: 130px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+.shopt { height: 60px; font-size: 24px; white-space: nowrap; border-radius: 18px; }
+.shopt.ok { background: linear-gradient(180deg, #c9ffe9, #6ee8b8); box-shadow: 0 5px 0 #33b98a; }
+.shopt.bad { background: linear-gradient(180deg, #ffd2da, #ff8aa0); box-shadow: 0 5px 0 #e0556f; animation: shake 0.4s; }
+
+/* ---------- 이름표 붙이기 ---------- */
+.lbexh { left: 0; top: 0; width: 712px; height: 214px; gap: 22px; }
+.lbitem { position: relative; width: 150px; height: 214px; }
+.lbitem > * { position: absolute; }
+.lbpic { left: 0; top: 6px; width: 150px; height: 96px; font-size: 76px; line-height: 96px; text-align: center; }
+.lbstand { left: 25px; top: 104px; width: 100px; height: 34px; border-radius: 8px 8px 4px 4px; background: linear-gradient(180deg, #f4ece0, #d9c9b0); box-shadow: 0 4px 0 #b8a383; }
+.lbslot { left: 0; top: 152px; width: 150px; height: 56px; border-radius: 14px; border: 3px dashed #c9b8f2; background: #faf7ff; font-family: var(--font); font-size: 24px; color: var(--ink); cursor: pointer; white-space: nowrap; padding: 0; }
+.lbslot.full { border-style: solid; border-color: #ffd84d; background: #fff8d6; }
+.lbtray { left: 0; top: 230px; width: 712px; height: 74px; gap: 14px; }
+.lbl { height: 62px; padding: 0 22px; font-size: 26px; white-space: nowrap; border-radius: 16px; flex: 0 0 auto; touch-action: none; }
+.lbl.used { opacity: 0.2; pointer-events: none; }
+.lbl.sel { box-shadow: 0 0 0 4px var(--pink), 0 5px 0 #cdbff7; }
+.lbl.ghost { position: fixed; z-index: 9999; pointer-events: none; opacity: 0.92; margin: 0; }
+.lbbtns { left: 0; top: 322px; width: 712px; height: 100px; }
+
+/* ---------- 레이저 복도 ---------- */
+.lzhall { left: 20px; top: 8px; width: 672px; height: 284px; border-radius: 22px; overflow: hidden; background: linear-gradient(180deg, #2a2350 0%, #3d3270 70%, #574a91 70%, #4a3f80 100%); box-shadow: inset 0 0 0 6px #8c7fd0, 0 6px 0 rgba(40, 20, 90, 0.3); }
+.lzhall > * { position: absolute; }
+.lzb { top: 18px; bottom: 30px; width: 8px; margin-left: -4px; border-radius: 4px; background: rgba(255, 80, 110, 0.18); }
+.lzb.on { background: #ff3d6a; box-shadow: 0 0 10px #ff3d6a, 0 0 22px #ff7a9a; }
+.lzme { bottom: 40px; width: 56px; height: 64px; font-size: 54px; line-height: 64px; text-align: center; transition: left 0.22s ease-out; }
+.lzme.zap { animation: shake 0.4s; filter: drop-shadow(0 0 10px #ff3d6a); }
+.lzgoal { right: 14px; bottom: 44px; font-size: 50px; line-height: 1; animation: floaty 1.6s ease-in-out infinite; }
+.lzbtns { left: 0; top: 312px; width: 712px; height: 104px; }
+#btnLzGo { width: 160px; font-size: 40px; }
+
+/* ---------- 손전등 찾기 ---------- */
+.tchbox { left: 0; top: 0; width: 712px; height: 320px; border-radius: 22px; overflow: hidden; background: linear-gradient(180deg, #1d2b4f 0%, #24425a 55%, #2f5a3e 56%, #24462f 100%); box-shadow: inset 0 0 0 6px #6b8f6f, 0 6px 0 rgba(20, 50, 30, 0.3); touch-action: none; cursor: none; }
+.tchbox > * { position: absolute; }
+.tprop { line-height: 1; pointer-events: none; }
+.tani { width: 60px; height: 60px; padding: 0; border: none; background: transparent; font-size: 46px; line-height: 60px; opacity: 0; transition: opacity 0.25s; z-index: 2; cursor: pointer; }
+.tani.seen { opacity: 1; }
+.tani.found { opacity: 1; z-index: 5; filter: drop-shadow(0 0 8px #ffd84a); animation: popin 0.4s ease-out; }
+.tdark { inset: 0; z-index: 4; pointer-events: none; --x: -200px; --y: -200px; background: radial-gradient(circle at var(--x) var(--y), rgba(255, 250, 200, 0.08) 0, rgba(255, 250, 200, 0.05) 58px, rgba(6, 8, 22, 0.94) 82px); transition: opacity 0.6s; }
+.tchbox.allfound .tdark { opacity: 0.25; }
+.tdots { top: 344px; }
+
+/* ---------- 사진 찍기 ---------- */
+.snapbox { left: 36px; top: 0; width: 640px; height: 300px; border-radius: 22px; overflow: hidden; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: 0; background: linear-gradient(180deg, #27346a 0%, #3c5a86 45%, #3d7a52 100%); box-shadow: inset 0 0 0 6px #fff, 0 6px 0 rgba(60, 120, 60, 0.3); }
+.snapbox::after { content: ''; position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+.snapbox.flash::after { animation: camflash 0.35s ease-out; }
+@keyframes camflash { 0% { opacity: 0.9; } 100% { opacity: 0; } }
+.shole { position: relative; overflow: hidden; }
+.sbush { position: absolute; left: 10%; right: 10%; bottom: -24px; height: 82px; border-radius: 60px 60px 0 0; background: radial-gradient(circle at 30% 30%, #7fd36b, #3f9a45); box-shadow: inset 0 -8px 0 rgba(0, 0, 0, 0.12); z-index: 2; pointer-events: none; }
+.spop { position: absolute; left: 50%; bottom: -80px; width: 96px; height: 96px; margin-left: -48px; border: none; background: transparent; padding: 0; font-size: 70px; line-height: 96px; cursor: pointer; transition: transform 0.18s ease-out; z-index: 1; }
+.spop.up { transform: translateY(-112px); }
+.sfilm { left: 0; top: 314px; width: 712px; height: 104px; gap: 14px; }
+.ssign { width: 150px; height: 84px; border-radius: 16px; background: #fffdf2; border: 4px solid #ff6b81; font-size: 36px; display: flex; align-items: center; justify-content: center; white-space: nowrap; }
+.sframe { width: 84px; height: 84px; border-radius: 10px; background: #2b2e47; box-shadow: inset 0 0 0 5px #4a4e72; font-size: 50px; line-height: 84px; text-align: center; font-style: normal; }
+.sframe.full { background: #fffdf2; box-shadow: inset 0 0 0 5px #ffd84d; animation: popin 0.3s ease-out; }
+
+/* ---------- 표지판 대답 ---------- */
+.sgrow { left: 0; top: 0; width: 712px; height: 100px; gap: 16px; }
+.sgcard { position: relative; width: 110px; height: 92px; border-radius: 16px; background: #fff; border: 3px solid #eee6ff; box-shadow: 0 4px 0 #ddd2fb; display: flex; align-items: center; justify-content: center; }
+.sgic { font-size: 46px; line-height: 1; }
+.sgmark { position: absolute; right: 6px; top: 4px; font-size: 26px; font-weight: normal; line-height: 1; }
+.sgmark.ok { color: #2fb36b; }
+.sgmark.no { color: #ff4d6d; }
+.sglist { left: 36px; top: 112px; width: 640px; height: 204px; display: flex; flex-direction: column; gap: 8px; }
+.sgq { height: 45px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 6px 0 16px; border-radius: 14px; background: #f7f3ff; }
+.sgtxt { font-size: 24px; white-space: nowrap; }
+.sgans { width: 196px; height: 40px; font-size: 19px; white-space: nowrap; border-radius: 12px; flex: 0 0 auto; }
+.sgans.yes { background: linear-gradient(180deg, #d8ffe9, #8ee8b8); box-shadow: 0 4px 0 #3fbf84; }
+.sgans.no { background: linear-gradient(180deg, #ffe0e6, #ffa3b5); box-shadow: 0 4px 0 #e0556f; }
+.sgbtns { left: 0; top: 328px; width: 712px; height: 94px; }

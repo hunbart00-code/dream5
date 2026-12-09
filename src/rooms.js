@@ -29,8 +29,17 @@ const R4_TOK = [7, 5, 3, 6, 9];
 const R5_TOK = ['솔', '미', '도', '미'];
 const R6_TOK = ['BR', 'CA', 'KR', 'FR'];
 const FLAGS = ['KR', 'CN', 'JP', 'US', 'CA', 'BR', 'FR', 'IT'];
+// 7·8마을 물건 자리 (그림 기준 %, 그림을 받은 뒤 맞춤)
+const R7A = { umbrella: [2, 68, 8, 22], dino: [10, 38, 20, 46], painting: [28.5, 35, 8.5, 20], pedestals: [35, 68, 30, 17], shadow: [39.5, 40, 21, 26], armor: [65, 45, 8, 32], desk: [74, 61, 11.5, 18], door: [86.5, 35, 11.5, 51] };
+const R7B = { door: [5, 35, 9.5, 51], mummy: [23.5, 36, 10.5, 42], laser: [41.5, 38, 17, 36], vault: [61.5, 40, 18.5, 33], crown: [83, 50, 11.5, 37], window: [46, 12, 8, 13] };
+const R8A = { booth: [4.5, 36, 17.5, 46], fountain: [23, 50, 17, 25], board: [42.5, 42, 14.5, 28], bench: [39, 75, 22, 20], shop: [61, 43, 15.5, 32], gate: [79, 30, 19, 50], moon: [29.5, 9, 8.5, 15] };
+const R8B = { gate: [9, 62, 9, 21], cave: [18, 39, 26, 40], photo: [44.5, 69, 10.5, 27], hut: [62.5, 39, 27, 40], tree: [76, 2, 22, 36], bucket: [73, 81, 9.5, 15] };
+const R7_TOK = ['R', 'B', 'Y', 'P'];
+const R8_TOK = ['🦁', '🐘', '🦒', '🐧'];
+const ANIMALS = ['🦁', '🐘', '🦒', '🐧', '🐒', '🦓', '🐻', '🐼'];
 
-export const JOKE_TOTAL = [65, 17]; // 부마다 숨은 장난({ e: … }) 개수 — 고치면 같이 바꾸기
+
+export const JOKE_TOTAL = [65, 38]; // 부마다 숨은 장난({ e: … }) 개수 — 고치면 같이 바꾸기
 
 export const ROOMS = [
   /* ---------------- 1마을 · 구름 다락방 ---------------- */
@@ -871,6 +880,202 @@ export const ROOMS = [
       if (!g.got('boarding')) return '가방 속 내 가방을 눌러! 쪽지 국기 순서대로!';
       if (!g.flag('board')) return '탑승구 데스크에서 대답 문장을 만들어 봐!';
       return '탑승교 문으로 출발!';
+    },
+  },
+
+  /* ---------------- 7마을 · 수상한 박물관 (Lesson 2 What Are These?) ----------------
+     새로 나오는 것: 그림자 보고 영어 문장 고르기, 영어 이름표 끌어 붙이기, 레이저 복도(꺼질 때 지나가기), 보석 금고 */
+  {
+    id: 'museum',
+    village: 7,
+    name: '수상한 박물관',
+    code: 'R-B-Y-P',
+    codeType: 'gem',
+    tokens: R7_TOK,
+    items: {
+      q1: { icon: '📜', name: '쪽지 1', quiz: 0 },
+      q2: { icon: '📜', name: '쪽지 2', quiz: 1 },
+      q3: { icon: '📜', name: '쪽지 3', quiz: 2 },
+      q4: { icon: '📜', name: '쪽지 4', quiz: 3 },
+      card: { icon: '💳', name: '관장 카드' },
+    },
+    views: [
+      {
+        img: 'assets/rooms/room7a.jpg',
+        spots: [
+          { id: 'umbrella', rect: R7A.umbrella, click: (g) => g.once('umbrella', () => g.give('q1', '우산 사이에 쪽지가 말려 있다!'), ['우산꽂이다.', '우산을 펼쳤더니 안에서 마른 꽃잎이 우수수~', { e: '☂️', t: '우산을 쓰고 빙글빙글 돌았다! 꿈속에선 실내에서도 괜찮아~' }]) },
+          { id: 'dino', rect: R7A.dino, click: (g) => g.once('dino', () => g.give('q2', '공룡 머리뼈 입 속에 쪽지가 끼워져 있다!'), ['커다란 공룡 뼈 화석이다.', '공룡 이빨 개수를 세어 봤다. 하나, 둘… 너무 많다!', { e: '🦖', t: '공룡 뼈가 달그락! 꼬리를 살짝 흔들었다!?' }]) },
+          { id: 'painting', rect: R7A.painting, fun: ['웃는 고양이 그림이다.', '어디서 봐도 고양이 눈이 나를 따라온다…', { e: '🐱', t: '그림 속 고양이가 "야옹~" 하고 하품을 했다!' }] },
+          {
+            id: 'pedestals', rect: R7A.pedestals,
+            click: (g) => {
+              if (g.flag('labels')) return g.fun(['이름표가 제자리를 찾았다.', '받침대를 톡톡 두드리니 통통 소리가 난다.', { e: '🧦', t: '전시된 양말에서 고린내가…! 박물관에 왜 이런 걸!' }]);
+              g.puzzle('labels', () => { g.set('labels'); g.sound('ding'); g.give('card', '딩동! 받침대 밑 서랍이 열리며 관장 카드가 나왔다!'); });
+            },
+          },
+          {
+            id: 'shadow', rect: R7A.shadow,
+            click: (g) => {
+              if (g.flag('shadow')) return g.fun(['진열장 불이 환하게 켜져 있다.', '유리에 입김을 불고 하트를 그렸다.', { e: '👻', t: '진열장 그림자가 혼자 손을 흔들었다!? 깜짝이야!' }]);
+              g.puzzle('shadow', () => { g.set('shadow'); g.sound('shimmer'); g.give('q3', '진열장 불이 켜지며 바닥에 쪽지가 떨어졌다!'); });
+            },
+          },
+          { id: 'armor', rect: R7A.armor, fun: ['반짝이는 기사 갑옷이다.', '갑옷 투구를 똑똑. 안에서 "누구세요?"…는 아니고 메아리다.', { e: '🗡️', t: '갑옷 팔이 툭 떨어졌다! …얼른 다시 끼워 놓자.' }] },
+          { id: 'desk', rect: R7A.desk, fun: ['안내 데스크에 종이 하나 있다.', '띵! 종을 눌렀다. 아무도 안 온다.', { e: '🔔', t: '띵띵띵띵띵! 종소리에 맞춰 춤을 췄다!' }] },
+          {
+            id: 'door', rect: R7A.door,
+            click: (g) => {
+              if (g.flag('gate')) return g.view(1);
+              if (!g.has('card')) return g.locked('카드 기계가 달린 철문이다. 꿈쩍도 않는다.');
+              g.take('card'); g.set('gate'); g.say('삐빅! 카드를 대자 철문이 열렸다!', 'unlock');
+              setTimeout(() => g.view(1), 700);
+            },
+          },
+        ],
+      },
+      {
+        img: 'assets/rooms/room7b.jpg',
+        need: { flag: 'gate', text: '철문이 닫혀 있다.' },
+        spots: [
+          { id: 'door', rect: R7B.door, click: (g) => g.view(0) },
+          { id: 'mummy', rect: R7B.mummy, fun: ['금색 무늬 미라 관이다.', '관 뚜껑이 아주 조금… 열려 있다…?', { e: '🧻', t: '미라가 붕대를 풀더니 휴지처럼 돌돌 말아서 다시 감았다!' }] },
+          {
+            id: 'laser', rect: R7B.laser,
+            click: (g) => {
+              if (g.flag('laser')) return g.fun(['레이저가 꺼진 복도다.', '복도 끝까지 깨금발로 다녀왔다.', { e: '🕺', t: '레이저 사이를 춤추듯 피하는 연습! 나는 꿈나라 첩보원!' }]);
+              g.puzzle('laser', () => { g.set('laser'); g.sound('item'); g.give('q4', '레이저 복도를 통과해서 받침대 위 쪽지를 집었다!'); });
+            },
+          },
+          {
+            id: 'vault', rect: R7B.vault,
+            click: (g) => g.openGemLock({ title: '보석 금고', code: R7_TOK, onOpen: () => { g.sound('creak'); g.escape(); } }),
+          },
+          { id: 'crown', rect: R7B.crown, click: (g) => g.star('왕관 보석 사이에 황금 별이 박혀 있었다!', ['유리 상자 속 왕관이다.', '왕관을 쓴 내 모습을 상상해 봤다. 에헴!', { e: '👑', t: '유리에 비친 내 머리 위에 왕관이 딱 맞게 겹쳐 보인다! 임금님 등장!' }]) },
+          { id: 'window', rect: R7B.window, fun: ['동그란 창으로 밤하늘이 보인다.', '별이 반짝반짝, 박물관 밖은 벌써 밤이다.', { e: '🌙', t: '달이 창문에 얼굴을 바짝 대고 안을 들여다본다!' }] },
+        ],
+      },
+    ],
+    puzzles: {
+      labels: { title: '전시실', kind: 'labels', items: [{ e: '🧦', w: 'socks' }, { e: '👓', w: 'glasses' }, { e: '✂️', w: 'scissors' }, { e: '🧤', w: 'gloves' }] },
+      shadow: {
+        title: '그림자 진열장', kind: 'shadow', ask: 'What are these?',
+        rounds: [
+          { e: '🧤', opts: ["They're gloves.", "They're socks.", "They're shoes.", "It's a cap."], a: 0 },
+          { e: '👓', opts: ["They're glasses.", "They're pants.", "They're boots.", "It's a pen."], a: 0 },
+          { e: '🥢', opts: ["They're chopsticks.", "They're scissors.", "They're socks.", "It's a spoon."], a: 0 },
+          { e: '👟', opts: ["They're shoes.", "They're gloves.", "They're glasses.", "It's a hat."], a: 0 },
+        ],
+      },
+      laser: { title: '레이저 복도', kind: 'laser', beams: [{ p: 1600, on: 800, o: 0 }, { p: 1300, on: 700, o: 400 }, { p: 1800, on: 1000, o: 900 }, { p: 1100, on: 550, o: 200 }] },
+    },
+    hints: (g) => {
+      if (!g.flag('labels')) return '받침대 물건에 영어 이름표를 붙여 줘!';
+      if (!g.flag('gate')) return '관장 카드로 오른쪽 철문을!';
+      if (!g.flag('shadow')) return '뿌연 진열장 그림자를 보고 영어로 맞혀 봐!';
+      if (!g.got('q1') || !g.got('q2')) return '우산꽂이랑 공룡 뼈도 살펴봐!';
+      if (!g.flag('laser')) return '레이저가 꺼질 때만 한 칸씩!';
+      if (!g.quizDone(4)) return '가방 속 쪽지를 눌러 봐!';
+      return '쪽지 보석 순서대로 금고 구멍에!';
+    },
+  },
+
+  /* ---------------- 8마을 · 한밤의 동물원 (Lesson 3 Can I Take Pictures?) ----------------
+     새로 나오는 것: 표지판 보고 Yes/No 대답, 손전등으로 어둠 속 동물 찾기, 찍어도 되는 동물만 사진 찍기, 동물 자물쇠 */
+  {
+    id: 'zoo',
+    village: 8,
+    name: '한밤의 동물원',
+    code: '🦁🐘🦒🐧',
+    codeType: 'symbol',
+    tokens: R8_TOK,
+    items: {
+      q1: { icon: '📜', name: '쪽지 1', quiz: 0 },
+      q2: { icon: '📜', name: '쪽지 2', quiz: 1 },
+      q3: { icon: '📜', name: '쪽지 3', quiz: 2 },
+      q4: { icon: '📜', name: '쪽지 4', quiz: 3 },
+      ticket: { icon: '🎟️', name: '입장권' },
+      torch: { icon: '🔦', name: '손전등' },
+      camera: { icon: '📷', name: '사진기' },
+    },
+    views: [
+      {
+        img: 'assets/rooms/room8a.jpg',
+        spots: [
+          { id: 'booth', rect: R8A.booth, click: (g) => g.once('booth', () => g.give('ticket', '매표소 창구에 입장권 한 장이 놓여 있다!'), ['매표소다. 창구가 비어 있다.', '창구에 대고 "어른 하나, 어린이 하나요!"', { e: '🎫', t: '창구 안에서 표 뽑는 기계가 혼자 표를 줄줄이 뱉는다!' }]) },
+          { id: 'fountain', rect: R8A.fountain, click: (g) => g.once('fountain', () => g.give('q2', '분수대 바닥에 쪽지가 반짝인다! 건져 올렸다.'), ['달빛에 반짝이는 분수대다.', '분수에 동전 대신 소원을 빌었다. 숙제 없는 날!', { e: '🐸', t: '분수대 위로 개구리가 폴짝! 개굴개굴~' }]) },
+          {
+            id: 'board', rect: R8A.board,
+            click: (g) => {
+              if (g.flag('signs')) return g.fun(['동물원 안내판이다.', '안내판 그림을 따라 해 봤다. 쉿! 조용히!', { e: '🐒', t: '안내판 뒤에서 원숭이 그림자가 메롱 했다!' }]);
+              g.puzzle('signs', () => { g.set('signs'); g.sound('ding'); g.give('q1', '딩동댕! 안내판 아래 칸이 열리며 쪽지가 나왔다!'); });
+            },
+          },
+          { id: 'bench', rect: R8A.bench, click: (g) => g.once('bench', () => g.give('torch', '벤치 위에 손전등이 놓여 있다!'), ['나무 벤치다.', '벤치에 누워 보름달을 봤다. 달이 엄청 크다.', { e: '💤', t: '깜빡 졸 뻔했다! 꿈속에서 또 자면 꿈속의 꿈이야!' }]) },
+          { id: 'shop', rect: R8A.shop, click: (g) => g.once('shop', () => g.give('camera', '기념품 가게 진열대에 사진기가 있다! "가져가세요" 쪽지와 함께.'), ['기념품 가게다. 동물 인형이 가득하다.', '사자 머리띠를 써 봤다. 어흥!', { e: '🧸', t: '판다 인형이 몰래 대나무를 냠냠 먹고 있다!' }]) },
+          { id: 'moon', rect: R8A.moon, fun: ['커다란 보름달이다.', '달 속에 토끼가 있나 찾아봤다.', { e: '🐇', t: '달에서 토끼가 손을 흔들었다! 진짜였어!' }] },
+          {
+            id: 'gate', rect: R8A.gate,
+            click: (g) => {
+              if (g.flag('in')) return g.view(1);
+              if (!g.has('ticket')) return g.locked('회전문이 잠겨 있다. 입장권을 넣는 구멍이 있다.');
+              g.take('ticket'); g.set('in'); g.say('딸깍! 입장권을 넣자 회전문이 돌아갔다!', 'unlock');
+              setTimeout(() => g.view(1), 700);
+            },
+          },
+        ],
+      },
+      {
+        img: 'assets/rooms/room8b.jpg',
+        need: { flag: 'in', text: '회전문이 잠겨 있다.' },
+        spots: [
+          { id: 'gate', rect: R8B.gate, click: (g) => g.view(0) },
+          {
+            id: 'cave', rect: R8B.cave,
+            click: (g) => {
+              if (g.flag('torchok')) return g.fun(['어두운 우리 속 동물들이 꾸벅꾸벅 존다.', '손전등을 끄고 "안녕히 주무세요~"', { e: '🦔', t: '고슴도치가 공처럼 데굴데굴 굴러 나왔다!' }]);
+              if (!g.has('torch')) return g.locked('깜깜해서 아무것도 안 보인다.');
+              g.puzzle('torch', () => { g.set('torchok'); g.sound('item'); g.give('q3', '동물 친구들을 다 찾았다! 부엉이가 쪽지를 물어다 주었다.'); });
+            },
+          },
+          {
+            id: 'photo', rect: R8B.photo,
+            click: (g) => {
+              if (g.flag('snap')) return g.fun(['사진 찍는 곳이다.', '삼각대 앞에서 브이! 찰칵!', { e: '🦒', t: '사진 뒤로 기린이 목을 쭉 빼고 같이 찍혔다!' }]);
+              if (!g.has('camera')) return g.locked('삼각대만 있고 사진기가 없다.');
+              g.puzzle('snap', () => { g.take('camera'); g.set('snap'); g.sound('ding'); g.give('q4', '사진을 다 찍었다! 사진기 필름 칸에서 쪽지가 나왔다.'); });
+            },
+          },
+          {
+            id: 'hut', rect: R8B.hut,
+            click: (g) => g.openLock({ title: '사육사 오두막', chars: ANIMALS, code: R8_TOK, onOpen: () => { g.sound('creak'); g.escape(); } }),
+          },
+          { id: 'tree', rect: R8B.tree, click: (g) => g.star('나뭇가지 부엉이 둥지에 황금 별이 있었다!', ['커다란 나무다.', '나뭇가지가 바람에 흔들흔들.', { e: '🦉', t: '부엉이가 고개를 360도 빙글! 나도 해 볼까… 아야.' }]) },
+          { id: 'bucket', rect: R8B.bucket, fun: ['먹이 양동이다.', '바나나, 사과, 당근이 가득하다. 먹이 주면 안 되는데…', { e: '🍌', t: '양동이에서 바나나가 혼자 껍질을 벗었다!?' }] },
+        ],
+      },
+    ],
+    puzzles: {
+      signs: {
+        title: '동물원 안내판', kind: 'signs',
+        items: [{ e: '📷', q: 'Can I take pictures?', ok: true }, { e: '🍌', q: 'Can I feed the animals?', ok: false }, { e: '✋', q: 'Can I touch the animals?', ok: false }, { e: '🪑', q: 'Can I sit here?', ok: true }],
+      },
+      torch: {
+        title: '어두운 우리', kind: 'torch',
+        props: [{ e: '🌳', x: 4, y: 20, s: 110 }, { e: '🌿', x: 30, y: 58, s: 80 }, { e: '🪨', x: 55, y: 62, s: 70 }, { e: '🌳', x: 78, y: 14, s: 120 }, { e: '🌿', x: 86, y: 64, s: 80 }],
+        animals: [{ e: '🦉', x: 12, y: 16 }, { e: '🦔', x: 36, y: 68 }, { e: '🦇', x: 60, y: 10 }, { e: '🐿️', x: 84, y: 46 }],
+      },
+      snap: { title: '사진 찍는 곳', kind: 'snap', need: ['🦒', '🐘', '🦓'], no: ['🦉'], sign: '🦉🚫📷' },
+    },
+    hints: (g) => {
+      if (!g.flag('signs')) return '안내판 그림을 보고 Yes, No로 대답해 봐!';
+      if (!g.got('ticket')) return '매표소 창구를 살펴봐!';
+      if (!g.flag('in')) return '입장권으로 회전문을!';
+      if (!g.got('torch') || !g.got('camera')) return '벤치랑 기념품 가게에 쓸 만한 게 있어!';
+      if (!g.got('q2')) return '분수대 바닥을 봐!';
+      if (!g.flag('torchok')) return '손전등으로 깜깜한 우리를 비춰 봐!';
+      if (!g.flag('snap')) return '자는 부엉이는 찍으면 안 돼!';
+      if (!g.quizDone(4)) return '가방 속 쪽지를 눌러 봐!';
+      return '쪽지 동물 순서대로 오두막 자물쇠를!';
     },
   },
 ];
