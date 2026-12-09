@@ -55,5 +55,18 @@ assets/rooms/       방 그림 (2칸짜리 방은 a·b)
 내 컴퓨터에서 `python -m http.server`로 열고 주소 끝에 `?debug&local=1`을 붙이면 누를 수 있는 자리가 점선으로 보입니다(배포 주소에서는 안 켜짐).
 콘솔에서 `__dbg.startRoom(2)` → 3마을로 바로 이동 (0부터 셉니다).
 
+## 문제 화면 그림
+`assets/ui/` 안의 그림은 제미나이로 만든 뒤 초록 배경을 지운 것입니다.
+
+| 파일 | 쓰는 곳 |
+|---|---|
+| quizframe.webp | 영어 쪽지·쪽지 창 틀 |
+| bossframe.webp | 대마왕 문제 창 틀 |
+| ribbon.webp | 창 맨 위 제목 리본 |
+| scroll.webp | 문제 글이 들어가는 두루마리 |
+| btn_pink / btn_mint / btn_lav / btn_yellow.webp | 보기 1~4번 버튼 |
+| naru.webp | 왼쪽 요정 나루, 힌트 버튼 그림 |
+| boss.webp | 왼쪽 대마왕 그림 |
+
 ## 새 판을 올릴 때
 크롬북이 예전 파일을 기억하지 않도록, `index.html`의 `style.css?v=숫자`·`main.js?v=숫자`와 `src` 안 `import ... from './○○.js?v=숫자'`의 숫자를 모두 하나씩 올려 주세요.

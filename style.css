@@ -218,7 +218,7 @@ button.slot.solved { border-color: #ffd84d; background: #fffbea; }
 #msgTxt { font-size: 24px; white-space: nowrap; }
 
 /* ---------- 팝업 ---------- */
-#popup { pointer-events: auto; background: rgba(40, 18, 80, 0.4); }
+#popup { pointer-events: auto; background: rgba(40, 18, 80, 0.4); z-index: 20; }
 #pop { left: 260px; top: 96px; width: 760px; height: 528px; animation: popin 0.3s ease-out; }
 #pop > * { position: absolute; }
 #popX { right: 14px; top: 14px; }
@@ -516,3 +516,42 @@ button.slot.cool { opacity: 0.45; filter: blur(0.6px) grayscale(0.5); }
 .paper.back { background: linear-gradient(180deg, #fff9ec, #f6ead0); }
 .dpad > * { position: absolute; }
 .gearbox .goal { fill: #69db7c; stroke: #2f9e44; stroke-width: 2; }
+
+/* =============================================================
+   퀴즈 화면 (제미나이 그림: 액자 · 두루마리 · 젤리 버튼 · 리본 · 나루 · 대마왕)
+   ============================================================= */
+#pop.quiz, #pop.note { background: url(assets/ui/quizframe.webp) center / 100% 100% no-repeat; border: none; border-radius: 24px; box-shadow: 0 18px 36px rgba(60, 30, 110, 0.3); }
+#pop.boss { background: url(assets/ui/bossframe.webp) center / 100% 100% no-repeat; box-shadow: 0 18px 40px rgba(30, 10, 80, 0.45); }
+#pop.quiz #popHead, #pop.note #popHead { left: 200px; top: 0; width: 360px; height: 100px; background: url(assets/ui/ribbon.webp) center / contain no-repeat; }
+#pop.boss #popHead { left: 150px; width: 460px; background-size: 100% 100%; }
+#pop.quiz #popTitle, #pop.note #popTitle { background: none; border: none; box-shadow: none; padding: 0; margin-top: -12px; color: #fff; font-size: 23px; white-space: nowrap; text-shadow: 0 2px 0 #d9709a, 0 0 8px rgba(200, 60, 120, 0.35); }
+#pop.boss #popDots { margin-top: -12px; }
+#pop.quiz #popBody { left: 64px; top: 100px; width: 632px; height: 396px; }
+#pop.quiz #quizQ { width: 632px; height: 116px; background: url(assets/ui/scroll.webp) center / 100% 100% no-repeat; border: none; box-shadow: none; border-radius: 0; padding: 6px 70px; }
+#pop.quiz #quizQText { color: #5b3b22; }
+#pop.quiz #quizChoices { top: 128px; width: 632px; height: 176px; }
+#pop.quiz .btn.choice { background: none; box-shadow: none; border-radius: 0; border: 0 solid transparent; border-image: url(assets/ui/btn_pink.webp) 70 120 fill / 30px 52px stretch; color: #5a3a6e; transition: transform 0.12s, filter 0.12s; }
+#pop.quiz .btn.choice.c1 { border-image-source: url(assets/ui/btn_mint.webp); }
+#pop.quiz .btn.choice.c2 { border-image-source: url(assets/ui/btn_lav.webp); }
+#pop.quiz .btn.choice.c3 { border-image-source: url(assets/ui/btn_yellow.webp); }
+#pop.quiz .btn.choice:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.04); }
+#pop.quiz .btn.choice .cn { left: 26px; background: rgba(255, 255, 255, 0.85); }
+#pop.quiz .btn.choice .ctw { left: 64px; right: 40px; }
+#pop.quiz .btn.choice.ok { background: none; box-shadow: none; filter: drop-shadow(0 0 10px #46d38a) saturate(1.25); }
+#pop.quiz .btn.choice.ok .cn { background: #46d38a; color: #fff; }
+#pop.quiz .btn.choice.bad { background: none; box-shadow: none; filter: grayscale(0.5) brightness(0.92); }
+#pop.quiz .btn.choice.bad .cn { background: #ff6b81; color: #fff; }
+#pop.quiz #quizFoot { top: 318px; width: 632px; height: 64px; gap: 12px; }
+#pop.quiz .btn.hint { width: 132px; height: 56px; font-size: 22px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; }
+.btn.hint img { width: 34px; height: 34px; object-fit: contain; }
+#pop.quiz #hintSay { width: 470px; }
+#pop.boss .btn.hint { background: linear-gradient(180deg, #f1e8ff, #d6c4ff); box-shadow: 0 5px 0 #a88ae6; }
+
+/* 팝업 옆 나루 · 대마왕 */
+#popPic { position: absolute; pointer-events: none; object-fit: contain; filter: drop-shadow(0 10px 14px rgba(30, 10, 70, 0.35)); }
+#popPic.naru { left: 26px; top: 300px; width: 200px; height: 186px; animation: bob 2.4s ease-in-out infinite; }
+#popPic.boss { left: 10px; top: 214px; width: 222px; height: 290px; animation: bob 3.2s ease-in-out infinite; }
+#popPic.talk { animation: hop 0.6s ease-out 2; }
+#popPic.hurt { animation: shake 0.4s; filter: drop-shadow(0 0 16px #ff8aa0) brightness(1.1); }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes hop { 0%, 100% { transform: translateY(0) rotate(0); } 40% { transform: translateY(-18px) rotate(-6deg); } }

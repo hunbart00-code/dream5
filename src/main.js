@@ -3,12 +3,12 @@
 //  방 그림 조사 · 가방 · 아이템 쓰기 · 퀴즈 자물쇠 · 순서 퍼즐
 //  요정 힌트 · 꾸미기 · 오프닝 · 엔딩 · 저장
 // =============================================================
-import { ROOMS } from './rooms.js?v=7';
-import { VILLAGES, QUIZ_SETTINGS } from './questions.js?v=7';
-import { HATS, CAPES } from './player.js?v=7';
-import { Avatar } from './avatar.js?v=7';
-import { Sound, Music } from './sound.js?v=7';
-import { Net, ONLINE } from './net.js?v=7';
+import { ROOMS } from './rooms.js?v=8';
+import { VILLAGES, QUIZ_SETTINGS } from './questions.js?v=8';
+import { HATS, CAPES } from './player.js?v=8';
+import { Avatar } from './avatar.js?v=8';
+import { Sound, Music } from './sound.js?v=8';
+import { Net, ONLINE } from './net.js?v=8';
 const MUSIC_KEYS = ['title', 'v1', 'v2', 'v3', 'v4', 'v5', 'boss', 'ending'];
 
 const $ = (id) => document.getElementById(id);
@@ -598,6 +598,11 @@ function openPop(kind, title, html, onClose) {
   $('popDots').innerHTML = '';
   $('popBody').innerHTML = html;
   $('popX').classList.toggle('hidden', kind === 'clear');
+  const pic = $('popPic');
+  const who = kind.includes('boss') ? 'boss' : kind.startsWith('quiz') ? 'naru' : '';
+  pic.classList.toggle('hidden', !who);
+  pic.className = who ? who : 'hidden';
+  if (who) pic.src = `assets/ui/${who}.webp`;
   showScreen('popup');
   game.state = 'popup';
 }
@@ -702,9 +707,9 @@ let quiz = null;
 function quizHTML(q, order) {
   return `
     <div id="quizQ" class="say"><span id="quizQText"></span></div>
-    <div id="quizChoices" class="n${order.length}">${order.map((ci, i) => `<button class="btn choice" data-i="${i}"><span class="cn">${i + 1}</span><span class="ctw"><span class="ct">${escapeHTML(q.choices[ci])}</span></span></button>`).join('')}</div>
+    <div id="quizChoices" class="n${order.length}">${order.map((ci, i) => `<button class="btn choice c${i % 4}" data-i="${i}"><span class="cn">${i + 1}</span><span class="ctw"><span class="ct">${escapeHTML(q.choices[ci])}</span></span></button>`).join('')}</div>
     <div id="quizFoot" class="row-center">
-      <button id="btnHint" class="btn hint">🧚 힌트</button>
+      <button id="btnHint" class="btn hint"><img src="assets/ui/naru.webp" alt="">힌트</button>
       <div id="hintSay" class="say hidden"><span id="hintText"></span></div>
     </div>`;
 }
@@ -777,7 +782,8 @@ function chooseAnswer(bi) {
       bossHearts();
       setTimeout(() => Sound.bossHit(), 150);
       $('pop').classList.add('hit');
-      setTimeout(() => $('pop').classList.remove('hit'), 500);
+      $('popPic').classList.add('hurt');
+      setTimeout(() => { $('pop').classList.remove('hit'); $('popPic').classList.remove('hurt'); }, 500);
       if (game.rs.boss >= QUIZ_SETTINGS.bossNeed) {
         setTimeout(() => { if (popKind && popKind.startsWith('quiz')) { closePop(); const d = bossDone; bossDone = null; if (d) d(); } }, 1100);
       } else {
@@ -846,6 +852,8 @@ function quizHint() {
   }
   $('btnHint').disabled = true;
   $('btnHint').classList.add('used');
+  const pic = $('popPic');
+  pic.classList.remove('talk'); void pic.offsetWidth; pic.classList.add('talk');
   if (avatar) avatar.react('hint');
   Sound.hint();
 }
@@ -1532,6 +1540,7 @@ if (DEBUG) {
   window.__dbg = {
     game, ROOMS, startRoom, frame, openCloset, showHint, escapeRoom, closePop, chooseAnswer, newGame, startIntro, endIntro,
     get quiz() { return quiz; }, get popKind() { return popKind; },
+    showQ(vi, qi, boss) { const q = VILLAGES[vi].questions[qi]; const order = q.choices.map((_, i) => i); quiz = { q, order, answered: false, hint: false, boss: !!boss, itemId: boss ? null : 'q1' }; openPop(boss ? 'quiz boss' : 'quiz', boss ? '졸음 대마왕' : '쪽지 1 · 영어', quizHTML(q, order), () => { quiz = null; }); if (boss) bossHearts(); fillQuiz(); return VILLAGES[vi].questions.length; },
     click(id) { const s = curView().spots.find((k) => k.id === id); const el = document.querySelector(`.spot[data-id="${id}"]`); s.click(api(el)); },
     playScenes, get scene() { return scene; }, views, curView, Music, Sound,
     bag(id) { useBagItem(id, document.querySelector(`#bag .slot[data-id="${id}"]`)); },
