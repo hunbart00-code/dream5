@@ -856,3 +856,13 @@ svg.flag { display: inline-block; vertical-align: middle; border-radius: 3px; ov
 .matchbox.n5 .msay { font-size: 20px; }
 .matchbox.n5 .mr svg { height: 44px; width: auto; }
 .sfilm .ssign { font-size: 32px; }
+
+/* 옆 칸 주인공 (그림) */
+.av2 { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
+.av-stage { position: absolute; left: 0; top: 0; width: 400px; height: 660px; transform-origin: 0 0; }
+.av-stage > *, .av-body > * { position: absolute; }
+.av-cloud { left: 40px; top: 600px; width: 320px; height: 70px; border-radius: 50%; background: radial-gradient(ellipse at 50% 40%, #ffffff 0%, #fff6fb 55%, rgba(255, 240, 250, 0) 72%); filter: drop-shadow(0 6px 8px rgba(160, 120, 200, 0.25)); }
+.av-body { left: 0; top: 0; width: 400px; height: 660px; transform-origin: 200px 640px; }
+.av-pose { filter: drop-shadow(0 8px 6px rgba(80, 40, 120, 0.22)); }
+.av-naru { left: 300px; top: 130px; width: 96px; height: auto; }
+.av2 .hidden { display: none; }

@@ -3,12 +3,12 @@
 //  방 그림 조사 · 가방 · 아이템 쓰기 · 퀴즈 자물쇠 · 순서 퍼즐
 //  요정 힌트 · 꾸미기 · 오프닝 · 엔딩 · 저장
 // =============================================================
-import { ROOMS, JOKE_TOTAL } from './rooms.js?v=17';
-import { QUESTIONS, QUIZ_SETTINGS } from './questions.js?v=17';
-import { HATS, CAPES } from './player.js?v=17';
-import { Avatar } from './avatar.js?v=17';
-import { Sound, Music } from './sound.js?v=17';
-import { Net, ONLINE } from './net.js?v=17';
+import { ROOMS, JOKE_TOTAL } from './rooms.js?v=18';
+import { QUESTIONS, QUIZ_SETTINGS } from './questions.js?v=18';
+import { HATS, CAPES } from './costume.js?v=18';
+import { Avatar } from './avatar.js?v=18';
+import { Sound, Music } from './sound.js?v=18';
+import { Net, ONLINE } from './net.js?v=18';
 const MUSIC_KEYS = ['title', 'v1', 'v2', 'v3', 'v4', 'v5', 'boss', 'ending'];
 
 const $ = (id) => document.getElementById(id);
@@ -182,14 +182,14 @@ function loadSave() { try { return JSON.parse(localStorage.getItem(SAVE_KEY) || 
 function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* 무시 */ } }
 
 /* =============================================================
-   3D 아바타 (옆 칸)
+   주인공 아바타 (옆 칸, 제미나이 그림)
    ============================================================= */
 let avatar = null;
 try {
   avatar = new Avatar();
   avatar.mount($('avatarBox'));
 } catch (e) {
-  console.warn('3D 아바타를 만들 수 없음', e);
+  console.warn('아바타를 만들 수 없음', e);
 }
 $('avatarBox').addEventListener('click', () => showHint());
 
@@ -2480,6 +2480,7 @@ requestAnimationFrame(loop);
 if (DEBUG) {
   window.__dbg = {
     game, ROOMS, startRoom, renderView, frame, openCloset, showHint, escapeRoom, closePop, chooseAnswer, newGame, startIntro, endIntro, openQuiz,
+    setLook(h, c, k) { if (!avatar) return; avatar.player.setHat(h); avatar.player.setCape(c); if (k) avatar.react(k); },
     get quiz() { return quiz; }, get popKind() { return popKind; },
     showQ(vi, qi, boss) { const q = QUESTIONS[qi]; const order = q.choices.map((_, i) => i); quiz = { q, order, answered: false, hint: false, boss: !!boss, itemId: boss ? null : 'q1' }; openPop(boss ? 'quiz boss' : 'quiz', boss ? '졸음 대마왕' : `쪽지 1 · ${q.type}`, quizHTML(q, order), () => { quiz = null; }); if (boss) bossHearts(); fillQuiz(); return QUESTIONS.length; },
     click(id) { const s = curView().spots.find((k) => k.id === id); const el = document.querySelector(`.spot[data-id="${id}"]`); s.click(api(el)); },
