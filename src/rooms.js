@@ -27,8 +27,10 @@ const CANDY = ['🍭', '🍩', '🍪', '🧁', '🍬', '🍫'];
 const R3_TOK = ['🍩', '🍭', '🧁', '🍪'];
 const R4_TOK = [7, 5, 3, 6, 9];
 const R5_TOK = ['솔', '미', '도', '미'];
+const R6_TOK = ['BR', 'CA', 'KR', 'FR'];
+const FLAGS = ['KR', 'CN', 'JP', 'US', 'CA', 'BR', 'FR', 'IT'];
 
-export const JOKE_TOTAL = 65; // 숨은 장난({ e: … }) 개수 — 고치면 같이 바꾸기
+export const JOKE_TOTAL = [65, 17]; // 부마다 숨은 장난({ e: … }) 개수 — 고치면 같이 바꾸기
 
 export const ROOMS = [
   /* ---------------- 1마을 · 구름 다락방 ---------------- */
@@ -741,6 +743,134 @@ export const ROOMS = [
       if (!g.got('windkey')) return '쪽지 음을 차례대로 보물 상자 종으로 쳐 봐!';
       if (!g.got('ringer') && !g.flag('awake')) return '가방에서 자명종과 태엽 열쇠를 차례로 눌러!';
       return '따르릉 자명종으로 대마왕을 깨워!';
+    },
+  },
+
+  /* ================= 2부 ================= */
+  /* ---------------- 6마을 · 꿈나라 공항 (Lesson 1 Where Are You From?) ----------------
+     새로 나오는 것: 선 잇기(동물 여행자 ↔ 국기), 움직이는 수하물 벨트, 가방에서 여는 국기 자물쇠, 영어 문장 만들기 */
+  {
+    id: 'airport',
+    village: 6,
+    name: '꿈나라 공항',
+    code: 'BR-CA-KR-FR',
+    codeType: 'flag',
+    tokens: R6_TOK,
+    items: {
+      q1: { icon: '📜', name: '쪽지 1', quiz: 0 },
+      q2: { icon: '📜', name: '쪽지 2', quiz: 1 },
+      q3: { icon: '📜', name: '쪽지 3', quiz: 2 },
+      q4: { icon: '📜', name: '쪽지 4', quiz: 3 },
+      passport: { icon: '📘', name: '여권', desc: '빈 여권이다. 도장 칸이 비어 있다.' },
+      stamped: { icon: '📗', name: '도장 여권', desc: '쾅! 꿈나라 도장이 찍힌 여권이다.' },
+      claim: { icon: '🏷️', name: '수하물표', note: 'claim' },
+      suitcase: { icon: '🧳', name: '내 가방', use: 'suitcase' },
+      boarding: { icon: '🎫', name: '탑승권' },
+    },
+    uses: {
+      suitcase: (g) => g.openLock({
+        title: '국기 자물쇠', chars: FLAGS, code: R6_TOK, face: 'flag',
+        onOpen: () => { g.take('suitcase'); g.sound('creak'); g.give('boarding', '찰칵! 가방 안에 탑승권이 들어 있다!'); },
+      }),
+    },
+    views: [
+      {
+        img: 'assets/rooms/room6a.jpg',
+        spots: [
+          { id: 'window', rect: [5, 27, 10, 36], fun: ['창밖으로 비행기가 구름 사이를 날아간다.', '비행기 꼬리에 구름이 솜사탕처럼 붙었다.', { e: '✈️', t: '비행기가 날개를 흔들며 인사했다! 안녕~' }] },
+          { id: 'plant', rect: [2, 64, 12, 27], click: (g) => g.once('plant', () => g.give('q1', '화분 잎 사이에 쪽지가 끼워져 있다!'), ['커다란 잎 화분이다.', '잎을 만지니 간질간질~', { e: '🐛', t: '잎 뒤에서 애벌레가 여권을 들고 있다!? 어디 가니?' }]) },
+          { id: 'clocks', rect: [20.5, 36.5, 18, 9], click: (g) => g.once('clocks', () => g.give('q3', '세계 시계 뒤에 쪽지가 끼워져 있다!'), ['시계 네 개가 모두 다른 시각을 가리킨다.', '어떤 나라는 지금 밤, 어떤 나라는 지금 아침!', { e: '⏰', t: '시계 네 개가 한꺼번에 따르릉! 귀가 멍멍…', s: 'alarm' }]) },
+          { id: 'seats', rect: [18, 62, 20.5, 15], click: (g) => g.once('seats', () => g.give('q2', '의자 밑에 쪽지가 떨어져 있다!'), ['푹신한 대기 의자다.', '의자에 앉아 다리를 흔들흔들.', { e: '🥜', t: '의자 틈에서 땅콩 과자가 나왔다! 비행기 간식인가?' }]) },
+          { id: 'board', rect: [41, 31.5, 18, 17], fun: ['출발 안내판에 비행기 그림이 반짝인다.', '안내판 칸이 다르르륵 돌아간다!', { e: '🛸', t: '안내판에 UFO도 있다! 어디로 가는 걸까?' }] },
+          {
+            id: 'counter', rect: [40, 58, 20, 22],
+            click: (g) => g.once('bell', () => { g.sound('ding'); g.give('claim', '띵~ 벨을 누르자 카운터 밑에서 수하물표가 툭 나왔다!'); },
+              ['체크인 카운터다.', '띵띵띵띵! 벨을 막 눌렀다. …아무도 안 온다.', { e: '🔔', t: '벨을 누르니 벨이 "네, 손님~" 하고 대답했다!?' }]),
+          },
+          {
+            id: 'belt', rect: [28.5, 81, 42.5, 12],
+            click: (g) => {
+              if (g.got('suitcase')) return g.fun(['텅 빈 컨베이어 벨트다.', '벨트 위에 올라가 볼까? 위잉~', { e: '🧸', t: '벨트 끝에서 곰 인형이 혼자 빙글빙글 돌고 있다!' }]);
+              if (!g.has('claim')) return g.locked('벨트가 멈춰 있다. 수하물표가 있어야 짐이 나온다.');
+              g.puzzle('belt', () => { g.take('claim'); g.sound('item'); g.give('suitcase', '내 가방을 찾았다! 그런데 국기 자물쇠가 달려 있다.'); });
+            },
+          },
+          {
+            id: 'booth', rect: [62.5, 44, 13.5, 34],
+            click: (g) => {
+              if (g.flag('stamped')) return g.fun(['여권 심사대다.', '도장을 내 손등에 쾅! 찍어 봤다.', { e: '💮', t: '도장을 이마에 찍었다! 참 잘했어요~' }]);
+              if (!g.has('passport')) return g.locked('심사대 도장이 쾅쾅 찍을 준비를 하고 있다. 여권이 필요하다.');
+              g.puzzle('match', () => { g.take('passport'); g.set('stamped'); g.sound('clunk'); g.gives(['stamped', 'q4'], '쾅! 여권에 도장이 찍혔다! 도장 밑에 쪽지가 붙어 있다!'); });
+            },
+          },
+          { id: 'cart', rect: [76, 63, 9, 19], click: (g) => g.once('cart', () => g.give('passport', '카트 바구니에 여권이 놓여 있다!'), ['바퀴가 덜그럭거리는 카트다.', '카트를 밀고 공항을 한 바퀴! 씽씽~', { e: '🛒', t: '카트에 올라타서 쭉 미끄러졌다! 슈우웅~' }]) },
+          { id: 'lamp', rect: [47, 3, 6, 18], fun: ['별 모양 전등이다.', '전등이 빙글 돌며 별 그림자를 뿌린다.', { e: '⭐', t: '별 전등에서 반짝이 가루가 머리 위로 솔솔~' }] },
+          { id: 'arch', rect: [87, 33, 8.5, 55], click: (g) => g.view(1) },
+        ],
+      },
+      {
+        img: 'assets/rooms/room6b.jpg',
+        need: { flag: 'stamped', text: '도장 찍힌 여권이 있어야 탑승구로 갈 수 있다.' },
+        spots: [
+          { id: 'arch', rect: [4.5, 33, 9.5, 55], click: (g) => g.view(0) },
+          { id: 'shop', rect: [17.5, 45, 11, 32], click: (g) => g.star('스노볼 속에 황금 별이 숨어 있었다!', ['면세점 진열장이다. 스노볼이 반짝인다.', '스노볼을 흔들었더니 눈이 펑펑~', { e: '🧸', t: '곰 인형 세 마리가 나를 보고 손을 흔든다!' }]) },
+          { id: 'globe', rect: [30.5, 50, 12.5, 38], fun: ['커다란 지구본 조형물이다.', '지구본을 빙글빙글 돌렸다. 우리나라는 어디 있지?', { e: '🌏', t: '손가락으로 딱 멈췄더니… 대한민국! 찾았다!' }] },
+          { id: 'window', rect: [44, 33, 24, 23], fun: ['통유리창 밖에 큰 비행기가 기다린다.', '비행기 창문으로 누가 손을 흔든다…?', { e: '🦆', t: '비행기 날개 위에 오리 가족이 줄지어 앉아 있다! 꽥꽥!' }] },
+          {
+            id: 'desk', rect: [50, 57, 12, 23],
+            click: (g) => {
+              if (g.flag('board')) return g.fun(['탑승구 데스크다.', '마이크에 대고 "아아~ 마이크 시험 중!"', { e: '🎤', t: '마이크로 노래를 불렀다! 공항이 콘서트장이 됐다~' }]);
+              if (!g.has('boarding')) return g.locked('탑승구 데스크다. 탑승권이 있어야 한다.');
+              g.puzzle('words', () => { g.take('boarding'); g.set('board'); g.say('삐빅! 펭귄 승무원이 탑승교 문을 열어 주었다!', 'unlock'); });
+            },
+          },
+          { id: 'seats', rect: [64.5, 69, 17, 24], fun: ['탑승구 앞 대기 의자다.', '의자에 누워 천장의 별 전등을 셌다. 하나, 둘, 셋…', { e: '😪', t: '깜빡 졸 뻔했다! 꿈속에서 또 잠들면 안 돼!' }] },
+          { id: 'bags', rect: [76, 60, 8.5, 9], fun: ['여행 가방이 차곡차곡 쌓여 있다.', '가방 하나를 톡 쳤더니 탑이 흔들흔들…', { e: '💥', t: '와르르! 가방 탑이 무너졌다. …다시 쌓아 놓자.' }] },
+          {
+            id: 'door', rect: [87, 32, 9, 54],
+            click: (g) => {
+              if (!g.flag('board')) return g.locked('비행기로 가는 문이 꽉 닫혀 있다.');
+              g.escape();
+            },
+          },
+          { id: 'lamp', rect: [47, 3, 6, 18], fun: ['별 모양 전등이 흔들린다.', '전등 아래에서 빙글빙글 돌았다. 어지러워~', { e: '🌟', t: '전등 별 하나가 윙크했다!?' }] },
+        ],
+      },
+    ],
+    notes: {
+      claim: { kind: 'tags', tags: [{ c: '#b197fc', t: '⚡' }, { c: '#ff8fab', t: '⭐' }, { c: '#63e6be', t: '🔔' }] },
+    },
+    puzzles: {
+      match: {
+        title: '여권 심사대', kind: 'match',
+        left: [{ face: '🐼', say: "I'm from China." }, { face: '🦜', say: "I'm from Brazil." }, { face: '🐻', say: "I'm from Canada." }, { face: '🐓', say: "I'm from France." }],
+        right: [{ flag: 'FR' }, { flag: 'CN' }, { flag: 'CA' }, { flag: 'BR' }],
+        answer: [1, 3, 2, 0],
+      },
+      belt: {
+        title: '수하물 벨트', kind: 'belt',
+        bags: [
+          { c: '#ff8fab', t: '⭐' }, { c: '#7cc6fe', t: '🌙' }, { c: '#8ce99a', t: '❤️' }, { c: '#ffd43b', t: '🍀' },
+          { c: '#b197fc', t: '⚡' }, { c: '#ffa94d', t: '🎈' }, { c: '#63e6be', t: '🔔' }, { c: '#ff6b6b', t: '🌸' },
+        ],
+        answer: [4, 0, 6],
+      },
+      words: {
+        title: '탑승구', kind: 'words', face: '🐧', ask: 'Where are you from?',
+        words: ["I'm", 'from', 'Korea.', 'Where', 'are', 'you'],
+        answer: "I'm from Korea.",
+      },
+    },
+    hints: (g) => {
+      if (!g.got('passport')) return '여행 카트를 살펴봐!';
+      if (!g.flag('stamped')) return '여권 심사대에서 동물 친구와 나라 국기를 이어 봐!';
+      if (!g.got('claim')) return '체크인 카운터의 벨을 눌러 봐!';
+      if (!g.got('suitcase')) return '수하물표 그림 순서대로 벨트 위 가방을 집어!';
+      if (!g.got('q1') || !g.got('q2') || !g.got('q3')) return '화분, 의자, 세계 시계도 살펴봐!';
+      if (!g.quizDone(4)) return '가방 속 쪽지를 눌러 봐!';
+      if (!g.got('boarding')) return '가방 속 내 가방을 눌러! 쪽지 국기 순서대로!';
+      if (!g.flag('board')) return '탑승구 데스크에서 대답 문장을 만들어 봐!';
+      return '탑승교 문으로 출발!';
     },
   },
 ];

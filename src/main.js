@@ -3,12 +3,12 @@
 //  방 그림 조사 · 가방 · 아이템 쓰기 · 퀴즈 자물쇠 · 순서 퍼즐
 //  요정 힌트 · 꾸미기 · 오프닝 · 엔딩 · 저장
 // =============================================================
-import { ROOMS, JOKE_TOTAL } from './rooms.js?v=9';
-import { VILLAGES, QUIZ_SETTINGS } from './questions.js?v=9';
-import { HATS, CAPES } from './player.js?v=9';
-import { Avatar } from './avatar.js?v=9';
-import { Sound, Music } from './sound.js?v=9';
-import { Net, ONLINE } from './net.js?v=9';
+import { ROOMS, JOKE_TOTAL } from './rooms.js?v=10';
+import { VILLAGES, QUIZ_SETTINGS } from './questions.js?v=10';
+import { HATS, CAPES } from './player.js?v=10';
+import { Avatar } from './avatar.js?v=10';
+import { Sound, Music } from './sound.js?v=10';
+import { Net, ONLINE } from './net.js?v=10';
 const MUSIC_KEYS = ['title', 'v1', 'v2', 'v3', 'v4', 'v5', 'boss', 'ending'];
 
 const $ = (id) => document.getElementById(id);
@@ -89,12 +89,22 @@ function centerOf(el) {
    게임 상태 · 저장
    ============================================================= */
 const SAVE_KEY = 'dream5-escape-room-v1';
+// 이야기 부: 방 번호 범위 · 오프닝 · 마지막 장면 · 엔딩 글 · 서버 최고 기록 칸
+const NV = 20; // 마을 칸 (4부까지)
+const PARTS = [
+  { n: 1, from: 0, to: 4, open: 'opening', fin: 'final', title: '5마을 탈출왕', line: '번쩍! 6교시 종소리에 잠이 깼다.', bg: 'assets/story/t5b.jpg', bk: 'b' },
+  { n: 2, from: 5, to: 9, open: 'opening2', fin: 'final2', title: '뒤죽박죽 탈출왕', line: '뒤죽박죽 꿈나라가 제자리를 찾았다!', bg: 'assets/opening2/01.jpg', bk: 'b2' },
+];
+const BKEYS = ['b', 'b2', 'b3', 'b4'];
+const partOf = (ri) => PARTS.find((p) => ri >= p.from && ri <= p.to) || PARTS[PARTS.length - 1];
+const zeros = () => Array(NV).fill(0);
+const fit = (a) => { const z = zeros(); (Array.isArray(a) ? a : []).slice(0, NV).forEach((v, i) => { z[i] = v | 0; }); return z; };
 const SEAL_KEY = 'dream5-escape-seals';
 const game = {
   state: 'title', room: 0,
-  keys: [0, 0, 0, 0, 0], stars: [0, 0, 0, 0, 0], wrong: 0, time: 0,
+  keys: Array(20).fill(0), stars: Array(20).fill(0), wrong: 0, time: 0,
   hatsOpen: 0, hat: null, cape: null,
-  seals: [0, 0, 0, 0, 0], // 마을별 도장 (1 시간 안 · 2 안 틀림 · 4 황금 별) — 가장 좋았던 것
+  seals: Array(20).fill(0), // 마을별 도장 (1 시간 안 · 2 안 틀림 · 4 황금 별) — 가장 좋았던 것
   jokes: [],              // 찾은 숨은 장난
   combo: 0, bestCombo: 0, flash: 0,
   rs: null, // 지금 방의 상태
@@ -113,9 +123,9 @@ function save() {
   pushLater();
 }
 // ---- 서버 저장 (로그인했을 때) ----
-const ME = { id: null, p: null, n: 0, best: null };
+const ME = { id: null, p: null, n: 0, best: {} };
 const bits = (a) => a.reduce((m, v, i) => m | (v ? 1 << i : 0), 0);
-const unbits = (m) => [0, 1, 2, 3, 4].map((i) => ((m || 0) >> i) & 1);
+const unbits = (m) => zeros().map((_, i) => ((m || 0) >> i) & 1);
 function progObj(reset) {
   const o = reset
     ? { r: 0, ks: 0, st: 0, w: 0, t: 0 }
@@ -124,15 +134,24 @@ function progObj(reset) {
   if (game.hat) o.hat = game.hat;
   if (game.cape) o.cape = game.cape;
   o.n = ME.n | 0;
-  if (ME.best) o.b = ME.best;
+  BKEYS.forEach((k) => { if (ME.best[k]) o[k] = ME.best[k]; });
   return o;
 }
 let pushT = null;
+// 서버 규칙이 아직 1부(5마을)만 받으면 1부 범위로 줄여서 다시 저장 (1부 최고 기록은 꼭 남게)
+function legacyObj(o) {
+  const l = { r: o.r <= 4 ? o.r : 0, ks: o.ks & 31, st: o.st & 31, w: o.w, t: o.t, ho: Math.min(o.ho | 0, 5), n: o.n };
+  if (o.hat) l.hat = o.hat;
+  if (o.cape) l.cape = o.cape;
+  if (o.b) l.b = o.b;
+  return l;
+}
 function pushNow(reset) {
   if (!ME.id) return Promise.resolve(null);
   clearTimeout(pushT);
   const id = ME.id, o = progObj(reset);
-  return Net.push(id, o).then((r) => { if (r && ME.id === id) { ME.p = r; if (r.b) ME.best = r.b; } return r; });
+  const done = (r) => { if (r && ME.id === id) { ME.p = r; BKEYS.forEach((k) => { if (r[k]) ME.best[k] = r[k]; }); } return r; };
+  return Net.push(id, o).then((r) => (r ? done(r) : Net.push(id, legacyObj(o)).then(done)));
 }
 function pushLater() { if (!ME.id) return; clearTimeout(pushT); pushT = setTimeout(() => pushNow(false), 600); }
 function fromServer(p) {
@@ -186,6 +205,17 @@ const SCENES = {
     { t: '눈을 떠 보니 처음 보는 구름 위였다!', img: 'assets/opening/04.jpg', flash: true },
     { t: '"어서 와! 나는 나침반 요정 나루야."', who: '나루', img: 'assets/opening/05.jpg' },
     { t: '"다섯 마을에서 탈출해야 꿈에서 깰 수 있어!"', who: '나루', img: 'assets/opening/06.jpg' },
+  ],
+  opening2: [
+    { t: '다음 날 영어 시간. 책상 위 황금 열쇠가 자꾸 신경 쓰였다.', img: 'assets/opening2/01.jpg' },
+    { t: '창밖에서 무언가 반짝… 나루? 설마…', img: 'assets/opening2/01.jpg' },
+    { t: '그 순간, 열쇠에서 눈부신 빛이 터져 나왔다!', img: 'assets/opening2/02.jpg', flash: true },
+    { t: '책도, 연필도, 지우개도 둥둥… 교실이 빙글빙글 돌기 시작했다.', img: 'assets/opening2/02.jpg' },
+    { t: '"꺄하하! 꿈나라를 몽땅 뒤섞어 주지!"', who: '뒤죽박죽 마녀', img: 'assets/opening2/03.jpg' },
+    { t: '하늘에서 신발, 우산, 곰 인형이 마구 쏟아졌다.', img: 'assets/opening2/03.jpg' },
+    { t: '쿵! 정신을 차려 보니 또 구름 위였다.', img: 'assets/opening2/04.jpg', flash: true },
+    { t: '"큰일이야! 뒤죽박죽 마녀가 꿈나라를 다 뒤섞어 버렸어!"', who: '나루', img: 'assets/opening2/04.jpg' },
+    { t: '"다섯 곳을 고쳐야 마녀의 탑에 갈 수 있어. 공항부터 가 보자!"', who: '나루', img: 'assets/opening2/05.jpg' },
   ],
   t1: [
     { t: '철컥! 다락방 문이 열리자 눈부신 빛이 쏟아졌다.', img: 'assets/story/t1a.jpg', flash: true },
@@ -341,6 +371,7 @@ const vIndex = () => room().village - 1;
 const views = (r = room()) => r.views || [{ img: r.img, spots: r.spots, darks: r.darks, dim: r.dim, glows: r.glows }];
 const curView = () => views()[game.rs.view];
 
+const musicOf = (r) => r.music || 'v' + (((r.village - 1) % 5) + 1);
 function startRoom(i) {
   popKind = null;
   hintAt = -99;
@@ -357,8 +388,9 @@ function startRoom(i) {
   game.state = 'play';
   updateHUD();
   save();
-  Music.play('v' + r.village);
-  Music.preload(r.village < 5 ? ['v' + (r.village + 1)] : ['boss', 'ending']);
+  Music.play(musicOf(r));
+  const nx = ROOMS[i + 1];
+  Music.preload(nx ? [musicOf(nx)] : ['boss', 'ending']);
 }
 
 function renderView(instant) {
@@ -573,6 +605,7 @@ function useBagItem(id, el) {
     return openQuiz(id);
   }
   if (it.note) { rs.sel = null; renderBag(); return openNote(it.note, it.name); }
+  if (it.use && room().uses && room().uses[it.use]) { rs.sel = null; renderBag(); return room().uses[it.use](api(el)); }
   // 고른 물건이 있으면 합쳐 보기
   if (rs.sel && rs.sel !== id) {
     const rc = findRecipe(rs.sel, id);
@@ -665,6 +698,7 @@ function openNote(noteId, title) {
   let inner = '';
   if (n.kind === 'dots') inner = `<div class="row-center dots-note">${n.colors.map((c) => `<i style="background:${c}"></i>`).join('')}</div>`;
   else if (n.kind === 'stars') inner = starMapSVG(n.on);
+  else if (n.kind === 'tags') inner = `<div class="row-center tags-note">${n.tags.map((t, i) => `<div class="tagc" style="--c:${t.c}"><b>${i + 1}</b><span>${t.t}</span></div>`).join('')}</div>`;
   else if (n.kind === 'words') inner = n.lines.map((l) => `<div class="note-line" style="color:${l.color || 'inherit'}">${l.t}</div>`).join('');
   else inner = `<div class="note-text" style="font-size:${n.size || 28}px">${n.text || ''}</div>`;
   openPop('note', title, `<div class="paper ${n.kind || ''}">${inner}${n.back ? '<button class="btn flipbtn">↻</button>' : ''}</div>`);
@@ -695,7 +729,19 @@ function starMapSVG(on) {
   return `<svg class="starmap" viewBox="0 0 400 340"><circle cx="200" cy="170" r="150" fill="none" stroke="#e8dcc0" stroke-width="3" stroke-dasharray="6 8"/><polyline points="${line}" fill="none" stroke="#f0b400" stroke-width="4" stroke-linejoin="round"/>${pts.map((p, i) => star(p, on.includes(i))).join('')}</svg>`;
 }
 // 퀴즈 카드가 알려 주는 것 (방마다 다름)
-const TOK_WORD = { digit: '숫자', arrow: '화살표', symbol: '그림', dot: '점', note: '음' };
+const TOK_WORD = { digit: '숫자', arrow: '화살표', symbol: '그림', dot: '점', note: '음', flag: '국기' };
+// 국기 (그림 문자 대신 직접 그림: 윈도우에서도 똑같이 보이게)
+const FLAG_SVG = {
+  KR: '<rect width="30" height="20" fill="#fff"/><path d="M10.2 7.1a5 5 0 0 1 9.6 5.8a2.5 2.5 0 0 0-4.8-1.5a2.5 2.5 0 0 1-4.8-4.3z" fill="#cd2e3a"/><path d="M19.8 12.9a5 5 0 0 1-9.6-5.8a2.5 2.5 0 0 0 4.8 1.5a2.5 2.5 0 0 1 4.8 4.3z" fill="#0047a0"/><g fill="#111"><rect x="3" y="2.6" width="5" height="1" transform="rotate(34 5.5 3.1)"/><rect x="3.6" y="4.1" width="5" height="1" transform="rotate(34 6.1 4.6)"/><rect x="22" y="15" width="5" height="1" transform="rotate(34 24.5 15.5)"/><rect x="21.4" y="13.5" width="5" height="1" transform="rotate(34 23.9 14)"/><rect x="22" y="3.6" width="5" height="1" transform="rotate(-34 24.5 4.1)"/><rect x="3" y="15.4" width="5" height="1" transform="rotate(-34 5.5 15.9)"/></g>',
+  CN: '<rect width="30" height="20" fill="#de2910"/><path d="M5 2.2l1 3h3.1l-2.5 1.9 1 3-2.6-1.9-2.6 1.9 1-3L.9 5.2H4z" fill="#ffde00"/><g fill="#ffde00"><circle cx="10.5" cy="2.5" r=".9"/><circle cx="12.3" cy="4.6" r=".9"/><circle cx="12.3" cy="7.3" r=".9"/><circle cx="10.5" cy="9.2" r=".9"/></g>',
+  JP: '<rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10" r="6" fill="#bc002d"/>',
+  FR: '<rect width="10" height="20" fill="#0055a4"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#ef4135"/>',
+  IT: '<rect width="10" height="20" fill="#009246"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#ce2b37"/>',
+  BR: '<rect width="30" height="20" fill="#009c3b"/><path d="M15 2.2L27 10 15 17.8 3 10z" fill="#ffdf00"/><circle cx="15" cy="10" r="4.6" fill="#002776"/>',
+  CA: '<rect width="30" height="20" fill="#fff"/><rect width="7.5" height="20" fill="#d52b1e"/><rect x="22.5" width="7.5" height="20" fill="#d52b1e"/><path d="M15 3.5l1 2 1.6-.6-.5 3 2-1.8.4 1.4 2-.4-.8 2.2.9.5L18 12l.4 1.2-2.6-.5.2 3.3h-2l.2-3.3-2.6.5L12 12 8.9 9.8l.9-.5-.8-2.2 2 .4.4-1.4 2 1.8-.5-3 1.6.6z" fill="#d52b1e"/>',
+  US: '<rect width="30" height="20" fill="#fff"/><g fill="#b22234"><rect width="30" height="1.54"/><rect y="3.08" width="30" height="1.54"/><rect y="6.15" width="30" height="1.54"/><rect y="9.23" width="30" height="1.54"/><rect y="12.3" width="30" height="1.54"/><rect y="15.4" width="30" height="1.54"/><rect y="18.46" width="30" height="1.54"/></g><rect width="13" height="10.8" fill="#3c3b6e"/><g fill="#fff"><circle cx="2.5" cy="2.3" r=".6"/><circle cx="6.5" cy="2.3" r=".6"/><circle cx="10.5" cy="2.3" r=".6"/><circle cx="4.5" cy="5.4" r=".6"/><circle cx="8.5" cy="5.4" r=".6"/><circle cx="2.5" cy="8.5" r=".6"/><circle cx="6.5" cy="8.5" r=".6"/><circle cx="10.5" cy="8.5" r=".6"/></g>',
+};
+const flagSVG = (c, w = 60) => `<svg class="flag" viewBox="0 0 30 20" width="${w}" height="${w * 2 / 3}">${FLAG_SVG[c] || ''}<rect width="30" height="20" fill="none" stroke="rgba(0,0,0,.18)" stroke-width=".6"/></svg>`;
 const BELLS = [['도', '#ff6b6b'], ['레', '#ffa94d'], ['미', '#ffd84d'], ['파', '#69db7c'], ['솔', '#4dabf7'], ['라', '#5c6fe0'], ['시', '#b48cff']];
 const tokType = (r = room()) => r.codeType || 'digit';
 const tokList = (r = room()) => r.tokens || String(r.code).split('');
@@ -711,6 +757,7 @@ function tokHTML(t, big, r = room()) {
   const ty = tokType(r);
   if (ty === 'dot') return dotSVG(t, big ? 170 : 34);
   if (ty === 'note') { const b = BELLS.find((x) => x[0] === t) || BELLS[0]; return `<span class="bell-tok ${big ? 'big' : ''}" style="--c:${b[1]}">${t}</span>`; }
+  if (ty === 'flag') return flagSVG(t, big ? 210 : 30);
   return `<span class="tok-${ty}">${t}</span>`;
 }
 function revealHTML(k, r = room()) {
@@ -997,7 +1044,9 @@ function openLock(opt) {
       <button class="btn down" data-i="${i}">▼</button>
     </div>`).join('');
   openPop('lock' + (reels.length > 4 ? ' wide' : '') + kind, opt.title || '자물쇠', `<div class="lockface"><div class="shackle"></div><div class="lockbody"><div class="reels row-center">${reelHTML}</div></div></div><div class="btns lockbtns"><button id="btnOpen" class="btn big">열기</button></div>`);
-  const draw = () => document.querySelectorAll('.reel .num span').forEach((el, i) => { el.textContent = set[reels[i]]; });
+  const face = opt.face === 'flag' ? (c) => flagSVG(c, 62) : opt.face;
+  const draw = () => document.querySelectorAll('.reel .num span').forEach((el, i) => { if (face) el.innerHTML = face(set[reels[i]]); else el.textContent = set[reels[i]]; });
+  if (face) draw();
   const n = set.length;
   document.querySelectorAll('.reel .up').forEach((b) => b.addEventListener('click', () => { const i = +b.dataset.i; reels[i] = (reels[i] + 1) % n; draw(); Sound.dial(); }));
   document.querySelectorAll('.reel .down').forEach((b) => b.addEventListener('click', () => { const i = +b.dataset.i; reels[i] = (reels[i] + n - 1) % n; draw(); Sound.dial(); }));
@@ -1100,6 +1149,9 @@ function openPuzzle(id, done) {
   if (k === 'gears') return openGears(pz, done);
   if (k === 'tiles') return openTiles(pz, done);
   if (k === 'mirror') return openMirror(pz, done);
+  if (k === 'match') return openMatch(pz, done);
+  if (k === 'belt') return openBelt(pz, done);
+  if (k === 'words') return openWords(pz, done);
   return openOrder(pz, done);
 }
 let winGuard = 0;
@@ -1276,17 +1328,111 @@ function openMirror(pz, done) {
 }
 
 /* ---------- 옷장 ---------- */
-const GOAL_MIN = [6, 8, 10, 10, 12]; // 마을마다 목표 시간(분)
+
+/* ---------- 선 잇기: 왼쪽 카드와 오른쪽 카드를 이어서 짝 맞추기 (다 이은 뒤에만 채점) ---------- */
+function openMatch(pz, done) {
+  const L = pz.left, R = pz.right;
+  const link = {}; // 왼쪽 번호 → 오른쪽 번호
+  let pick = null, busy = false;
+  const lh = L.map((c, i) => `<button class="mcard ml" data-i="${i}"><span class="mface">${c.face}</span><span class="msay">${escapeHTML(c.say)}</span><i class="mdot"></i></button>`).join('');
+  const rh = R.map((c, i) => `<button class="mcard mr" data-i="${i}"><i class="mdot"></i>${c.flag ? flagSVG(c.flag, 66) : `<span class="mface">${c.face || ''}</span>`}</button>`).join('');
+  openPop('match', pz.title, `<div class="matchbox"><svg class="mlines" viewBox="0 0 632 340"></svg><div class="mcol mcol-l">${lh}</div><div class="mcol mcol-r">${rh}</div></div>`);
+  const box = document.querySelector('.matchbox');
+  const pt = (el, side) => { const b = box.getBoundingClientRect(), r = el.getBoundingClientRect(), k = b.width / 632; return [((side ? r.left : r.right) - b.left) / k, (r.top + r.height / 2 - b.top) / k]; };
+  const COL = ['#ff7eb6', '#4dabf7', '#69db7c', '#ffa94d', '#b48cff'];
+  const draw = () => {
+    const ls = document.querySelectorAll('.ml'), rs = document.querySelectorAll('.mr');
+    let h = '';
+    Object.entries(link).forEach(([a, b]) => { const p1 = pt(ls[a], 0), p2 = pt(rs[b], 1); h += `<line x1="${p1[0]}" y1="${p1[1]}" x2="${p2[0]}" y2="${p2[1]}" stroke="${COL[a % 5]}" stroke-width="7" stroke-linecap="round"/>`; });
+    document.querySelector('.mlines').innerHTML = h;
+    ls.forEach((e, i) => { e.classList.toggle('on', pick === i); e.classList.toggle('linked', link[i] !== undefined); e.style.setProperty('--c', link[i] !== undefined ? COL[i % 5] : ''); });
+    rs.forEach((e, j) => { const a = Object.keys(link).find((k) => link[k] === j); e.classList.toggle('linked', a !== undefined); e.style.setProperty('--c', a !== undefined ? COL[a % 5] : ''); });
+  };
+  document.querySelectorAll('.ml').forEach((b) => b.addEventListener('click', () => { if (busy || lockBusy()) return; const i = +b.dataset.i; pick = pick === i ? null : i; delete link[i]; Sound.click(); draw(); }));
+  document.querySelectorAll('.mr').forEach((b) => b.addEventListener('click', () => {
+    if (busy || lockBusy() || pick === null) return;
+    const j = +b.dataset.i;
+    Object.keys(link).forEach((k) => { if (link[k] === j) delete link[k]; });
+    link[pick] = j; pick = null;
+    Sound.tone({ f: 660 + Object.keys(link).length * 90, d: 0.18, type: 'triangle', v: 0.12 });
+    draw();
+    if (Object.keys(link).length < L.length) return;
+    busy = true;
+    if (L.every((_, i) => link[i] === pz.answer[i])) { setTimeout(() => puzzleWin(done), 250); return; }
+    setTimeout(() => { lockWrong(); Object.keys(link).forEach((k) => delete link[k]); draw(); busy = false; }, 400);
+  }));
+  draw();
+}
+
+/* ---------- 수하물 벨트: 지나가는 가방을 쪽지 순서대로 집기 ---------- */
+function openBelt(pz, done) {
+  const bags = pz.bags; // [{c: 색, t: 꼬리표 그림}]
+  const one = bags.map((b, i) => `<button class="bbag" data-i="${i}" style="--c:${b.c}"><i class="bh"></i><b class="bt" data-t="${b.t}"></b></button>`).join('');
+  openPop('belt', pz.title, `<div class="beltwin"><div class="beltstrip">${one}${one}</div><div class="beltline"></div></div><div class="row-center seqdots">${pz.answer.map(() => '<i></i>').join('')}</div>`);
+  const strip = document.querySelector('.beltstrip');
+  const got = [];
+  let busy = false;
+  const dots = () => document.querySelectorAll('.seqdots i').forEach((d, k) => { d.className = k < got.length ? 'on' : ''; d.style.background = k < got.length ? bags[got[k]].c : ''; });
+  strip.querySelectorAll('.bbag').forEach((b) => b.addEventListener('click', () => {
+    if (busy || lockBusy()) return;
+    const i = +b.dataset.i;
+    if (got.includes(i)) return;
+    got.push(i);
+    strip.querySelectorAll(`.bbag[data-i="${i}"]`).forEach((x) => x.classList.add('taken'));
+    Sound.pop();
+    dots();
+    if (got.length < pz.answer.length) return;
+    busy = true;
+    if (got.every((v, k) => v === pz.answer[k])) { strip.classList.add('stop'); puzzleWin(done); return; }
+    setTimeout(() => { lockWrong(); got.length = 0; strip.querySelectorAll('.bbag').forEach((x) => x.classList.remove('taken')); dots(); busy = false; }, 350);
+  }));
+}
+
+/* ---------- 문장 만들기: 낱말 블록을 눌러 영어 문장 완성 ---------- */
+function openWords(pz, done) {
+  const blocks = shuffle(pz.words.map((w, i) => i));
+  const line = [];
+  openPop('words', pz.title, `
+    <div class="wq"><span class="wface">${pz.face || ''}</span><span class="wsay say">${escapeHTML(pz.ask)}</span></div>
+    <div class="wline"></div>
+    <div class="wbank row-center">${blocks.map((i) => `<button class="btn wblk" data-i="${i}">${escapeHTML(pz.words[i])}</button>`).join('')}</div>
+    <div class="btns wbtns"><button id="btnWordsOk" class="btn big">확인</button></div>`);
+  const drawLine = () => {
+    $('popBody').querySelector('.wline').innerHTML = line.map((i, k) => `<button class="btn wblk inline" data-k="${k}">${escapeHTML(pz.words[i])}</button>`).join('');
+    $('popBody').querySelectorAll('.wline .wblk').forEach((b) => b.addEventListener('click', () => { if (lockBusy()) return; line.splice(+b.dataset.k, 1); Sound.click(); drawLine(); }));
+    $('popBody').querySelectorAll('.wbank .wblk').forEach((b) => b.classList.toggle('used', line.includes(+b.dataset.i)));
+  };
+  $('popBody').querySelectorAll('.wbank .wblk').forEach((b) => b.addEventListener('click', () => {
+    if (lockBusy()) return;
+    const i = +b.dataset.i;
+    if (line.includes(i) || line.length >= 6) return;
+    line.push(i);
+    Sound.tone({ f: 523.25 * Math.pow(2, line.length / 12), d: 0.15, type: 'triangle', v: 0.12 });
+    drawLine();
+  }));
+  let won = false;
+  $('btnWordsOk').addEventListener('click', () => {
+    if (won || lockBusy()) return;
+    const said = line.map((i) => pz.words[i]).join(' ');
+    if (said === pz.answer) { won = true; puzzleWin(done); return; }
+    lockWrong();
+    line.length = 0;
+    drawLine();
+  });
+  drawLine();
+}
+
+const GOAL_MIN = [6, 8, 10, 10, 12, 10, 10, 12, 12, 14]; // 마을마다 목표 시간(분)
 const capesOpen = () => game.stars.reduce((a, b) => a + b, 0);
 function openCloset() {
   const hatTiles = [{ id: null, name: '기본', icon: '🙂' }, ...HATS];
   const capeTiles = [{ id: null, name: '없음' }, ...CAPES];
   const sw = (c) => `<i class="swatch" style="background:#${c.color.toString(16).padStart(6, '0')}"></i>`;
   openPop('closet', '옷장', `
-    <div class="closet-label">모자</div>
-    <div class="row-center tiles">${hatTiles.map((h, i) => { const lock = i > game.hatsOpen; return `<button class="tile ${lock ? 'locked' : ''} ${!lock && h.id === game.hat ? 'on' : ''}" data-kind="hat" data-i="${i}"><span class="ti">${lock ? '🔒' : h.icon}</span><span class="tl">${lock ? '?' : h.name}</span></button>`; }).join('')}</div>
-    <div class="closet-label">망토</div>
-    <div class="row-center tiles">${capeTiles.map((c, i) => { const lock = i > capesOpen(); return `<button class="tile ${lock ? 'locked' : ''} ${!lock && c.id === game.cape ? 'on' : ''}" data-kind="cape" data-i="${i}"><span class="ti">${lock ? '🔒' : c.id ? sw(c) : '✖'}</span><span class="tl">${lock ? '?' : c.name}</span></button>`; }).join('')}</div>`);
+    <div class="closet-sec cs1"><div class="closet-label">모자</div>
+    <div class="row-center tiles wrap">${hatTiles.map((h, i) => { const lock = i > game.hatsOpen; return `<button class="tile ${lock ? 'locked' : ''} ${!lock && h.id === game.hat ? 'on' : ''}" data-kind="hat" data-i="${i}"><span class="ti">${lock ? '🔒' : h.icon}</span><span class="tl">${lock ? '?' : h.name}</span></button>`; }).join('')}</div></div>
+    <div class="closet-sec cs2"><div class="closet-label">망토</div>
+    <div class="row-center tiles wrap">${capeTiles.map((c, i) => { const lock = i > capesOpen(); return `<button class="tile ${lock ? 'locked' : ''} ${!lock && c.id === game.cape ? 'on' : ''}" data-kind="cape" data-i="${i}"><span class="ti">${lock ? '🔒' : c.id ? sw(c) : '✖'}</span><span class="tl">${lock ? '?' : c.name}</span></button>`; }).join('')}</div></div>`);
   document.querySelectorAll('#popBody .tile').forEach((b) => b.addEventListener('click', () => {
     const i = +b.dataset.i;
     if (b.dataset.kind === 'hat') { if (i > game.hatsOpen) return; equipHat(i ? HATS[i - 1].id : null); }
@@ -1318,9 +1464,9 @@ function escapeRoom() {
   confetti(160);
   if (avatar) avatar.react('dance');
   const unlock = HATS[vi];
-  if (vi + 1 > game.hatsOpen) game.hatsOpen = vi + 1;
-  equipHat(unlock.id);
-  const last = game.room >= ROOMS.length - 1;
+  if (unlock) { if (vi + 1 > game.hatsOpen) game.hatsOpen = vi + 1; equipHat(unlock.id); }
+  const part = partOf(game.room);
+  const last = game.room >= part.to;
   // 마을 도장: 목표 시간 안 · 하나도 안 틀리기 · 황금 별
   const dt = game.time - game.rs.t0, dw = game.wrong - game.rs.w0, goal = GOAL_MIN[vi] * 60;
   const got = [dt <= goal, dw === 0, !!game.stars[vi]];
@@ -1336,7 +1482,7 @@ function escapeRoom() {
       ${seal(1, '🎯', '안 틀리기', dw ? `${dw}개 틀림` : '완벽!')}
       ${seal(2, '★', '황금 별', got[2] ? '찾음' : '못 찾음')}
     </div>
-    <div class="tile clear-reward"><span class="ti">${unlock.icon}</span><span>새 모자 · ${unlock.name}</span></div>
+    ${unlock ? `<div class="tile clear-reward"><span class="ti">${unlock.icon}</span><span>새 모자 · ${unlock.name}</span></div>` : ''}
     <div class="btns"><button id="btnNext" class="btn big">${last ? '꿈에서 깨기' : '다음 마을로 ▶'}</button></div>`);
   game.stampRun = (game.stampRun | 0) + got.filter(Boolean).length;
   if (ME.id) classOrder(vi);
@@ -1351,7 +1497,8 @@ function escapeRoom() {
     const next = game.room + 1;
     if (!last) { game.room = next; game.rs = freshRoomState(); save(); }
     fadeTo(() => {
-      if (last) playScenes('final', showEnding);
+      if (last) playScenes(part.fin, () => showEnding(part));
+      else if (next >= ROOMS.length) showSoon();
       else playScenes('t' + next, () => startRoom(next));
     });
   });
@@ -1362,7 +1509,7 @@ async function classOrder(vi) {
   const id = ME.id, cls = id.split('_')[0];
   const all = await Net.all().catch(() => null);
   if (!all || popKind !== 'clear' || ME.id !== id) return;
-  const n = Object.entries(all).filter(([k, v]) => k !== id && k.split('_')[0] === cls && v && (((v.ks | 0) >> vi) & 1 || v.b)).length + 1;
+  const n = Object.entries(all).filter(([k, v]) => k !== id && k.split('_')[0] === cls && v && (((v.ks | 0) >> vi) & 1 || v[partOf(vi).bk])).length + 1;
   const el = document.querySelector('.clear-main');
   if (!el) return;
   el.classList.add('rank');
@@ -1370,47 +1517,92 @@ async function classOrder(vi) {
   if (n === 1) { Sound.star(); const [x, y] = centerOf(el); sparkle(x, y, 30, ['#ffd84a', '#ffffff'], 240); }
 }
 
+/* ---------- 아직 안 만든 마을 ---------- */
+function showSoon() {
+  setBg(null, '#f3e6ff');
+  showScreen('play');
+  game.state = 'play';
+  openPop('clear', '꿈나라', `
+    <div class="clear-main">🚧</div>
+    <div class="clear-title">다음 마을은 곧 열려요!</div>
+    <div class="btns"><button id="btnSoon" class="btn big">처음 화면</button></div>`);
+  $('btnSoon').addEventListener('click', () => { Sound.click(); location.reload(); });
+}
+
 /* ---------- 엔딩 ---------- */
 let endFxT = 0;
-async function showRank() {
+async function showRank(p, nx) {
   const row = $('endRankRow');
   row.classList.toggle('hidden', !ME.id);
   if (!ME.id) return;
   $('endRank').textContent = '…';
-  const mine = { t: Math.floor(game.time), w: game.wrong, s: capesOpen() };
+  const bk = p.bk, cur = ME.best[bk];
+  const mine = { t: Math.floor(game.time), w: game.wrong, s: partStars(p) };
   ME.n = (ME.n | 0) + 1;
-  if (mine.t >= 240 && (!ME.best || mine.t < ME.best.t || (mine.t === ME.best.t && mine.w < ME.best.w))) ME.best = mine;
-  await pushNow(true);
+  if (mine.t >= 240 && (!cur || mine.t < cur.t || (mine.t === cur.t && mine.w < cur.w))) ME.best[bk] = mine;
+  if (nx) { startPartState(nx); await pushNow(false); } else await pushNow(true);
   const all = await Net.all();
   if (!all) { $('endRank').textContent = '-'; return; }
-  const list = Object.entries(all).filter(([, v]) => v && v.b).map(([id, v]) => ({ id, t: v.b.t, w: v.b.w }));
+  const list = Object.entries(all).filter(([, v]) => v && v[bk]).map(([id, v]) => ({ id, t: v[bk].t, w: v[bk].w }));
   list.sort((a, b) => a.t - b.t || a.w - b.w);
   const k = list.findIndex((x) => x.id === ME.id);
   $('endRank').textContent = k < 0 ? '-' : `${k + 1}등 / ${list.length}명`;
 }
-function showEnding() {
-  game.hatsOpen = Math.max(game.hatsOpen, 5);
-  clearSave();
-  setBg('assets/story/t5b.jpg', '#fff1e0');
+// 다음 부가 만들어져 있으면 그 부 처음으로 (시간·틀림은 부마다 새로)
+const nextPart = (p) => PARTS.find((q) => q.n === p.n + 1 && q.from < ROOMS.length);
+function startPartState(p) {
+  game.room = p.from; game.time = 0; game.wrong = 0;
+  game.combo = 0; game.bestCombo = 0; game.flash = 0; game.stampRun = 0;
+  game.rs = freshRoomState();
+}
+function saveAt(p) {
+  const keep = { room: game.room, time: game.time, wrong: game.wrong };
+  Object.assign(game, { room: p.from, time: 0, wrong: 0 });
+  save();
+  Object.assign(game, keep);
+}
+function showEnding(p = PARTS[0]) {
+  game.hatsOpen = Math.max(game.hatsOpen, Math.min(HATS.length, p.to + 1));
+  const nx = nextPart(p);
+  setBg(p.bg, '#fff1e0');
   showScreen('ending');
   game.state = 'ending';
+  $('endTitle').textContent = p.title;
+  $('endLine').textContent = p.line;
   $('endTime').textContent = fmtTime(game.time);
   $('endWrong').textContent = `${game.wrong}개`;
-  $('endStars').textContent = `${capesOpen()} / 5`;
-  $('endJokes').textContent = `${game.jokes.length} / ${JOKE_TOTAL}`;
+  $('endStars').textContent = `${partStars(p)} / 5`;
+  const ids = ROOMS.slice(p.from, p.to + 1).map((r) => r.id);
+  const jk = game.jokes.filter((j) => ids.includes(j.split(':')[0])).length;
+  $('endJokes').textContent = `${jk} / ${JOKE_TOTAL[p.n - 1] || 0}`;
   const titles = [
     [game.wrong === 0, '🎯 백발백중'],
     [game.bestCombo >= 8, '🔥 콤보왕'],
     [(game.stampRun | 0) >= 15, '🏅 도장왕'],
-    [capesOpen() >= 5, '⭐ 보물 사냥꾼'],
-    [game.jokes.length >= 20, '😆 장난꾸러기'],
+    [partStars(p) >= 5, '⭐ 보물 사냥꾼'],
+    [jk >= 20, '😆 장난꾸러기'],
     [game.flash >= 8, '⚡ 번개손'],
     [game.time < 20 * 60, '🚀 번개 탈출'],
   ].filter((t) => t[0]).map((t) => t[1]).slice(0, 3);
   if (!titles.length) titles.push('🌱 꿈나라 모험가');
   $('endTitles').innerHTML = titles.map((t, i) => `<span class="ttl" style="animation-delay:${0.4 + i * 0.25}s">${t}</span>`).join('');
+  $('btnNextPart').classList.toggle('hidden', !nx);
+  if (nx) $('btnNextPart').textContent = `${nx.n}부로 ▶`;
+  $('btnAgain').classList.toggle('alt', !!nx);
+  $('btnNextPart').onclick = () => {
+    Sound.click();
+    fadeTo(() => {
+      if (avatar) avatar.mount($('avatarBox'));
+      startPartState(nx);
+      save();
+      game.state = 'transition';
+      playScenes(nx.open, () => startRoom(nx.from));
+    });
+  };
+  // 이 크롬북 저장: 다음 부가 있으면 그 부 처음으로, 없으면 지움 (서버 저장은 showRank에서)
+  if (nx) saveAt(nx); else clearSave();
   if (avatar) { avatar.mount($('endAvatar')); avatar.react('dance'); }
-  showRank();
+  showRank(p, nx);
   Sound.fanfare();
   confetti(200);
   setTimeout(() => { if (game.state === 'ending') Music.play('ending'); }, 1600);
@@ -1435,9 +1627,11 @@ $('btnAgain').addEventListener('click', () => {
 const KEY_SVG = '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="10" cy="16" r="6.5" fill="none" stroke="currentColor" stroke-width="4"/><path d="M16 16h13M24 16v6M28.5 16v4.5" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>';
 $('keySlots').innerHTML = [0, 1, 2, 3, 4].map(() => `<span class="keyslot">${KEY_SVG}</span>`).join('');
 const fmtTime = (s) => { s = Math.floor(s); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
+const partStars = (p) => game.stars.slice(p.from, p.to + 1).reduce((a, b) => a + b, 0);
 function updateHUD() {
-  document.querySelectorAll('.keyslot').forEach((el, k) => el.classList.toggle('got', !!game.keys[k]));
-  $('starTxt').textContent = capesOpen();
+  const p = partOf(game.room);
+  document.querySelectorAll('.keyslot').forEach((el, k) => el.classList.toggle('got', !!game.keys[p.from + k]));
+  $('starTxt').textContent = partStars(p);
   $('wrongTxt').textContent = game.wrong;
   $('timeTxt').textContent = fmtTime(game.time);
 }
@@ -1479,12 +1673,12 @@ function fitBlock(el, max, min) {
    시작 · 이어하기
    ============================================================= */
 function newGame(from) {
-  Object.assign(game, { room: 0, keys: [0, 0, 0, 0, 0], stars: [0, 0, 0, 0, 0], wrong: 0, time: 0, hatsOpen: 0, hat: null, cape: null, jokes: [], combo: 0, bestCombo: 0, flash: 0, stampRun: 0 });
-  try { const o = JSON.parse(localStorage.getItem(SEAL_KEY) || 'null'); if (Array.isArray(o)) game.seals = o.slice(0, 5).map((v) => v | 0); } catch (e) { /* 무시 */ }
+  Object.assign(game, { room: 0, keys: zeros(), stars: zeros(), wrong: 0, time: 0, hatsOpen: 0, hat: null, cape: null, jokes: [], combo: 0, bestCombo: 0, flash: 0, stampRun: 0 });
+  try { const o = JSON.parse(localStorage.getItem(SEAL_KEY) || 'null'); if (Array.isArray(o)) game.seals = fit(o); } catch (e) { /* 무시 */ }
   if (from) {
-    game.room = clamp(from.room | 0, 0, ROOMS.length - 1);
-    if (Array.isArray(from.keys)) game.keys = from.keys.slice(0, 5);
-    if (Array.isArray(from.stars)) game.stars = from.stars.slice(0, 5);
+    game.room = clamp(from.room | 0, 0, NV - 1);
+    game.keys = fit(from.keys);
+    game.stars = fit(from.stars);
     game.wrong = from.wrong | 0;
     game.time = from.time || 0;
     game.hatsOpen = from.hatsOpen | 0;
@@ -1521,9 +1715,11 @@ $('btnContinue').addEventListener('click', () => {
   Sound.init();
   Music.preload(['v1']);
   Sound.click();
-  newGame(ME.id && ME.p ? fromServer(ME.p) : loadSave());
+  // 서버 기록과 이 크롬북 기록 중 더 많이 간 쪽에서 이어 하기
+  const sv = ME.id && ME.p ? fromServer(ME.p) : null, lc = loadSave();
+  newGame(sv && lc ? ((lc.room | 0) > sv.room ? lc : sv) : (sv || lc));
   game.state = 'transition';
-  fadeTo(() => startRoom(game.room));
+  fadeTo(() => { if (game.room >= ROOMS.length) showSoon(); else startRoom(game.room); });
 });
 
 /* =============================================================
@@ -1627,7 +1823,7 @@ $('btnLogin').addEventListener('click', async () => {
     return lBad(r.err === 'net' ? '인터넷 연결을 확인해 주세요' : '비밀번호가 달라요');
   }
   fails = 0;
-  ME.id = r.id; ME.p = r.p || null; ME.n = (r.p && r.p.n) | 0; ME.best = (r.p && r.p.b) || null;
+  ME.id = r.id; ME.p = r.p || null; ME.n = (r.p && r.p.n) | 0; ME.best = {}; BKEYS.forEach((k) => { if (r.p && r.p[k]) ME.best[k] = r.p[k]; });
   Sound.unlock();
   $('whoTxt').textContent = `${cls}반 ${no}번`;
   $('loginCard').classList.add('hidden');
@@ -1640,7 +1836,7 @@ $('btnLogin').addEventListener('click', async () => {
 $('btnOut').addEventListener('click', () => {
   Sound.click();
   Net.stuOut();
-  ME.id = null; ME.p = null; ME.n = 0; ME.best = null;
+  ME.id = null; ME.p = null; ME.n = 0; ME.best = {};
   $('whoTag').classList.add('hidden');
   $('titleBtns').classList.add('hidden');
   $('loginCard').classList.remove('hidden');
@@ -1668,7 +1864,8 @@ function drawTeacher() {
     const p = tData.p[id] || {};
     const [c, n] = id.split('_');
     const now = p.t > 0 || p.r > 0 ? `${(p.r | 0) + 1}마을` : '-';
-    const best = p.b ? `${fmtTime(p.b.t)} · ✖${p.b.w}` : '-';
+    const bk = [...BKEYS].reverse().find((k) => p[k]);
+    const best = bk ? `${BKEYS.indexOf(bk) + 1}부 ${fmtTime(p[bk].t)}` : '-';
     return `<div class="trow td" data-id="${id}"><span>${c}-${n}</span><span>${now}</span><span>${cnt(p.ks)}</span><span>${cnt(p.st)}</span><span>${p.w | 0}</span><span>${fmtTime(p.t || 0)}</span><span>${best}</span><span>${p.n | 0}</span>
       <span class="tb"><button class="btn" data-act="pin">비밀번호 초기화</button><button class="btn warn" data-act="del">지우기</button></span></div>`;
   }).join('') || '<div class="trow"><span>아직 들어온 학생이 없어요</span></div>';

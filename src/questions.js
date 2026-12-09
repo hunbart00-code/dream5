@@ -123,4 +123,31 @@ export const VILLAGES = [
       { q: `"Let's play soccer."의 뜻은?`, choices: [`축구하자.`, `축구 좋아해?`, `축구 잘해?`, `축구 봤어?`], answer: 1 },
     ],
   },
+
+  /* =============== 2부: 천재(함순애) 영어 5 단원 순서 =============== */
+  /* ---------------- 6마을: Lesson 1 Where Are You From? (나라 · 어디에서 왔니) ---------------- */
+  {
+    village: 6,
+    subject: '영어',
+    questions: [
+      { q: `"Where are you from?"의 뜻은?`, choices: [`너는 어디에서 왔니?`, `너는 어디에 가니?`, `너는 몇 살이니?`, `너는 누구니?`], answer: 1, hint: `from은 '~에서'예요.` },
+      { q: `"I'm from Korea."의 뜻은?`, choices: [`나는 한국에서 왔어.`, `나는 한국에 갈 거야.`, `나는 한국을 좋아해.`, `나는 한국에 없어.`], answer: 1, hint: `from은 '~에서'예요.` },
+      { q: `"Where are you from?"에 알맞은 대답은?`, choices: [`I'm from Spain.`, `I'm eleven years old.`, `I'm fine, thank you.`, `It's sunny.`], answer: 1, hint: `나라 이름이 들어간 대답을 찾아요.` },
+      { q: `"캐나다"를 영어로 하면?`, choices: [`Canada`, `China`, `Kenya`, `Brazil`], answer: 1, hint: `캐-나-다, 소리가 비슷해요.` },
+      { q: `"China"는 어느 나라일까요?`, choices: [`중국`, `일본`, `캐나다`, `인도`], answer: 1, hint: `판다가 사는 나라예요.` },
+      { q: `"Japan"은 어느 나라일까요?`, choices: [`일본`, `중국`, `미국`, `영국`], answer: 1 },
+      { q: `"France"는 어느 나라일까요?`, choices: [`프랑스`, `스페인`, `독일`, `이탈리아`], answer: 1, hint: `에펠탑이 있는 나라예요.` },
+      { q: `"Brazil"은 어느 나라일까요?`, choices: [`브라질`, `케냐`, `호주`, `이집트`], answer: 1, hint: `브-라-질, 소리 그대로예요.` },
+      { q: `"미국"을 영어로 하면?`, choices: [`the USA`, `the UK`, `Italy`, `India`], answer: 1, hint: `U-S-A!` },
+      { q: `"the UK"는 어느 나라일까요?`, choices: [`영국`, `미국`, `호주`, `캐나다`], answer: 1 },
+      { q: `"Australia"는 어느 나라일까요?`, choices: [`호주`, `이집트`, `케냐`, `인도`], answer: 1, hint: `캥거루가 사는 나라예요.` },
+      { q: `"Egypt"는 어느 나라일까요?`, choices: [`이집트`, `이탈리아`, `인도`, `케냐`], answer: 1, hint: `피라미드가 있는 나라예요.` },
+      { q: `"Nice to meet you."의 뜻은?`, choices: [`만나서 반가워.`, `다음에 또 보자.`, `생일 축하해.`, `정말 고마워.`], answer: 1, hint: `meet은 '만나다'예요.` },
+      { q: `빈칸에 알맞은 말은? "I'm ___ Canada."`, choices: [`from`, `to`, `at`, `on`], answer: 1, hint: `'~에서 왔다'의 '에서'예요.` },
+      { q: `"Where is he from?"의 뜻은?`, choices: [`그는 어디에서 왔니?`, `그는 어디에 있니?`, `그는 누구니?`, `그는 몇 살이니?`], answer: 1, hint: `he는 '그'예요.` },
+      { q: `"She is from India."의 뜻은?`, choices: [`그녀는 인도에서 왔어.`, `그녀는 인도에 가.`, `그녀는 인도를 좋아해.`, `그녀는 인도에 살았어.`], answer: 1, hint: `she는 '그녀'예요.` },
+      { q: `"Italy"는 어느 나라일까요?`, choices: [`이탈리아`, `인도`, `이집트`, `일본`], answer: 1, hint: `피자와 스파게티의 나라예요.` },
+      { q: `"Hello, I'm Mina. I'm from Korea."에서 미나는 어느 나라에서 왔나요?`, choices: [`한국`, `미국`, `중국`, `일본`], answer: 1 },
+    ],
+  },
 ];

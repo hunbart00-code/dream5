@@ -10,6 +10,7 @@ export const HATS = [
   { id: 'propeller', name: '프로펠러', icon: '🚁' },
   { id: 'wizard', name: '마법사', icon: '🧙' },
   { id: 'crown', name: '왕관', icon: '👑' },
+  { id: 'pilot', name: '기장 모자', icon: '✈️' },
 ];
 export const CAPES = [
   { id: 'red', name: '빨강', color: 0xff5b6e },
@@ -17,6 +18,11 @@ export const CAPES = [
   { id: 'purple', name: '보라', color: 0xa86bff },
   { id: 'green', name: '초록', color: 0x34c98a },
   { id: 'gold', name: '황금', color: 0xffc93c },
+  { id: 'sky', name: '하늘', color: 0x7fd7ff },
+  { id: 'pink', name: '분홍', color: 0xff9ccb },
+  { id: 'orange', name: '주황', color: 0xff9f43 },
+  { id: 'mint', name: '민트', color: 0x5fe0c0 },
+  { id: 'navy', name: '남색', color: 0x3b4cc0 },
 ];
 
 // 물리 값 (점프 높이 약 2칸, 제자리 점프 체공 약 0.75초)
@@ -176,6 +182,16 @@ export class Player {
           part(CONE, gold, Math.sin(a) * 0.29, 0.95, Math.cos(a) * 0.29, 0.06, 0.16, 0.06, g);
           part(OCT, lam(i % 2 ? 0xff4d7a : 0x4dc3ff), Math.sin(a) * 0.31, 0.78, Math.cos(a) * 0.31, 0.04, 0.05, 0.04, g);
         }
+        break;
+      }
+      case 'pilot': {
+        const navy = lam(0x23306b);
+        part(CYL, navy, 0, 0.74, 0, 0.36, 0.14, 0.36, g);
+        part(CYL, navy, 0, 0.84, 0.02, 0.42, 0.08, 0.42, g);
+        part(BOX, black, 0, 0.7, 0.3, 0.46, 0.04, 0.2, g);
+        part(CYL, gold, 0, 0.75, 0.0, 0.365, 0.04, 0.365, g);
+        part(OCT, gold, 0, 0.82, 0.38, 0.09, 0.07, 0.03, g);
+        for (const s of [-1, 1]) part(BOX, gold, s * 0.1, 0.82, 0.385, 0.09, 0.03, 0.02, g);
         break;
       }
       default:

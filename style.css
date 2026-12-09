@@ -603,3 +603,68 @@ button.slot.cool { opacity: 0.45; filter: blur(0.6px) grayscale(0.5); }
 @keyframes mashpulse { 0%, 100% { transform: scale(1) rotate(0); } 25% { transform: scale(1.04) rotate(-5deg); } 75% { transform: scale(1.04) rotate(5deg); } }
 @keyframes mashhit { 0% { transform: scale(0.9) rotate(-8deg); } 100% { transform: scale(1) rotate(0); } }
 .clear-main.rank { font-size: 32px; color: var(--purple); white-space: nowrap; }
+
+/* =============================================================
+   2부 퍼즐: 선 잇기 · 수하물 벨트 · 문장 만들기 · 국기
+   ============================================================= */
+svg.flag { display: inline-block; vertical-align: middle; border-radius: 3px; overflow: hidden; }
+.digit-big svg.flag { border-radius: 10px; box-shadow: 0 6px 0 rgba(0, 0, 0, 0.12); }
+
+.matchbox { left: 40px; top: 14px; width: 632px; height: 340px; }
+.matchbox > * { position: absolute; }
+.mlines { left: 0; top: 0; width: 632px; height: 340px; pointer-events: none; z-index: 1; }
+.mcol { top: 0; height: 340px; display: flex; flex-direction: column; gap: 12px; }
+.mcol-l { left: 0; width: 300px; }
+.mcol-r { left: 472px; width: 160px; }
+.mcard { position: relative; height: 76px; flex: 0 0 76px; border-radius: 18px; border: 3px solid #eee6ff; background: #fff; box-shadow: 0 4px 0 #ddd2fb; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 0 14px; }
+.mcard.ml { justify-content: flex-start; padding-right: 26px; }
+.mcard.mr { justify-content: center; padding-left: 26px; }
+.mcard .mface { font-size: 40px; line-height: 1; flex: 0 0 auto; }
+.mcard .msay { font-size: 22px; white-space: nowrap; color: var(--ink); }
+.mcard .mdot { position: absolute; top: 50%; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%; background: #e3dafb; border: 3px solid #fff; box-shadow: 0 0 0 2px #d8ccfb; }
+.ml .mdot { right: -11px; }
+.mr .mdot { left: -11px; }
+.mcard.on { border-color: var(--pink); background: #fff0f7; transform: translateX(6px); }
+.mcard.linked { border-color: var(--c); }
+.mcard.linked .mdot { background: var(--c); }
+
+.beltwin { left: 0; top: 24px; width: 712px; height: 240px; border-radius: 22px; overflow: hidden; background: linear-gradient(180deg, #e9f6ff 0%, #d4ecff 60%, #b9c4d6 60%, #8e9ab0 100%); box-shadow: inset 0 0 0 4px #fff, 0 6px 0 rgba(80, 90, 140, 0.2); }
+.beltwin > * { position: absolute; }
+.beltline { left: 0; top: 196px; width: 100%; height: 14px; background: repeating-linear-gradient(90deg, #5d6680 0 22px, #75809c 22px 44px); animation: beltrun 0.9s linear infinite; }
+@keyframes beltrun { from { background-position: 0 0; } to { background-position: 44px 0; } }
+.beltstrip { left: 0; top: 34px; height: 162px; display: flex; gap: 26px; padding-left: 26px; animation: beltmove 16s linear infinite; }
+.beltstrip.stop, .beltwin:hover .beltstrip.stop { animation-play-state: paused; }
+@keyframes beltmove { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.bbag { position: relative; flex: 0 0 128px; width: 128px; height: 150px; margin-top: 12px; border: none; padding: 0; cursor: pointer; background: transparent; transition: opacity 0.2s, transform 0.2s; }
+.bbag::before { content: ''; position: absolute; left: 0; top: 26px; width: 128px; height: 124px; border-radius: 18px; background: var(--c); box-shadow: inset 0 -10px 0 rgba(0, 0, 0, 0.12), inset 0 0 0 3px rgba(255, 255, 255, 0.45); }
+.bbag .bh { position: absolute; left: 40px; top: 4px; width: 48px; height: 30px; border: 7px solid #5d4a3a; border-bottom: none; border-radius: 16px 16px 0 0; }
+.bbag .bt { position: absolute; left: 34px; top: 58px; width: 60px; height: 60px; border-radius: 14px; background: #fffdf2; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.15); font-size: 38px; font-weight: normal; line-height: 60px; text-align: center; }
+.bbag .bt::after { content: attr(data-t); }
+.bbag:hover { transform: translateY(-6px); }
+.bbag.taken { opacity: 0.15; pointer-events: none; transform: translateY(-30px); }
+
+.wq { left: 40px; top: 0; width: 632px; height: 92px; display: flex; align-items: center; gap: 14px; }
+.wq .wface { font-size: 60px; line-height: 1; flex: 0 0 auto; }
+.wq .wsay { position: relative; flex: 1 1 auto; height: 76px; display: flex; align-items: center; justify-content: center; font-size: 32px; white-space: nowrap; }
+.wline { left: 40px; top: 112px; width: 632px; height: 84px; border-radius: 18px; background: #f7f3ff; border: 3px dashed #d8ccfb; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.wbank { left: 0; top: 218px; width: 712px; height: 72px; gap: 12px; }
+.wblk { height: 62px; padding: 0 22px; font-size: 28px; white-space: nowrap; border-radius: 16px; flex: 0 0 auto; }
+.wblk.inline { height: 58px; background: linear-gradient(180deg, #fff3a0, #ffd84d); box-shadow: 0 4px 0 #e0b020; }
+.wblk.used { opacity: 0.25; pointer-events: none; }
+.wbtns { left: 0; top: 322px; width: 712px; height: 90px; }
+.tags-note { gap: 22px; }
+.tagc { position: relative; width: 104px; height: 140px; border-radius: 16px; background: #fffdf2; border: 4px solid var(--c); box-shadow: 0 5px 0 rgba(0, 0, 0, 0.1); display: flex; align-items: center; justify-content: center; }
+.tagc::before { content: ''; position: absolute; left: 50%; top: 10px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 3px var(--c); }
+.tagc b { position: absolute; left: 8px; bottom: 6px; font-size: 20px; font-weight: normal; color: var(--ink2); }
+.tagc span { font-size: 54px; line-height: 1; margin-top: 12px; }
+
+/* 옷장: 모자·망토가 늘어나서 두 줄까지 */
+.closet-sec { left: 0; width: 712px; height: 204px; }
+.closet-sec.cs1 { top: 0; }
+.closet-sec.cs2 { top: 214px; }
+.closet-sec .closet-label { position: static; margin-left: 30px; height: 28px; }
+.closet-sec .tiles.wrap { position: static; width: 712px; height: 172px; flex-wrap: wrap; align-content: flex-start; gap: 8px 10px; }
+.closet-sec button.tile { width: 84px; height: 82px; gap: 4px; }
+.closet-sec button.tile .ti { font-size: 30px; height: 34px; }
+.closet-sec button.tile .tl { font-size: 14px; }
+.closet-sec .swatch { width: 30px; height: 30px; }
