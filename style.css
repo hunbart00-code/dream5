@@ -886,3 +886,11 @@ svg.flag { display: inline-block; vertical-align: middle; border-radius: 3px; ov
 .rk.first .rkn { color: var(--pinkD); }
 #popBody.ranked .clear-reward { top: 312px; height: 34px; font-size: 18px; width: 300px; left: 206px; }
 #popBody.ranked .clear-reward .ti { font-size: 22px; }
+
+/* 영어 읽어 주기 단추 */
+.spk { position: absolute; width: 40px; height: 40px; border-radius: 50%; background: #fff; box-shadow: 0 3px 0 #d9cff5; display: flex; align-items: center; justify-content: center; font-size: 21px; cursor: pointer; pointer-events: auto; }
+.spk.talk { animation: spkpop 0.5s ease-out; }
+@keyframes spkpop { 0% { transform: scale(1); } 40% { transform: scale(1.25); } 100% { transform: scale(1); } }
+#quizQ.hasspk { padding-right: 70px; }
+.spk.qspk { right: 16px; top: 50%; margin-top: -20px; }
+.btn.choice .spk.cspk { right: 8px; top: 50%; margin-top: -18px; width: 36px; height: 36px; font-size: 19px; }

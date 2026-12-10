@@ -3,12 +3,12 @@
 //  방 그림 조사 · 가방 · 아이템 쓰기 · 퀴즈 자물쇠 · 순서 퍼즐
 //  요정 힌트 · 꾸미기 · 오프닝 · 엔딩 · 저장
 // =============================================================
-import { ROOMS, JOKE_TOTAL } from './rooms.js?v=20';
-import { QUESTIONS, QUIZ_SETTINGS } from './questions.js?v=20';
-import { HATS, CAPES } from './costume.js?v=20';
-import { Avatar } from './avatar.js?v=20';
-import { Sound, Music } from './sound.js?v=20';
-import { Net, ONLINE } from './net.js?v=20';
+import { ROOMS, JOKE_TOTAL } from './rooms.js?v=21';
+import { QUESTIONS, QUIZ_SETTINGS } from './questions.js?v=21';
+import { HATS, CAPES } from './costume.js?v=21';
+import { Avatar } from './avatar.js?v=21';
+import { Sound, Music } from './sound.js?v=21';
+import { Net, ONLINE } from './net.js?v=21';
 const MUSIC_KEYS = ['title', 'v1', 'v2', 'v3', 'v4', 'v5', 'boss', 'ending'];
 
 const $ = (id) => document.getElementById(id);
@@ -741,6 +741,7 @@ function collectStar(text, el) {
 let popKind = null, popClose = null;
 function openPop(kind, title, html, onClose) {
   lockWait = 0;
+  Voice.stop();
   popKind = kind;
   popClose = onClose || null;
   Music.duck(kind.startsWith('quiz') && !kind.includes('boss'));
@@ -880,10 +881,33 @@ const noteType = (itemId) => QTYPES[((room().items[itemId] && room().items[itemI
 function escapeHTML(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
 let quiz = null;
+// 영어 읽어 주기 (크롬북 음성): 문제·보기에 영어가 있으면 🔊
+const Voice = (() => {
+  const ok = 'speechSynthesis' in window;
+  let voices = [];
+  const load = () => { try { voices = speechSynthesis.getVoices(); } catch (e) { voices = []; } };
+  if (ok) { load(); speechSynthesis.onvoiceschanged = load; }
+  const pick = () => voices.find((v) => /en-US/i.test(v.lang) && /Google/i.test(v.name)) || voices.find((v) => /en-US/i.test(v.lang)) || voices.find((v) => /^en/i.test(v.lang));
+  function speak(text) {
+    if (!ok || !text) return;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      const v = pick(); if (v) u.voice = v;
+      u.lang = 'en-US'; u.rate = 0.85; u.pitch = 1.05;
+      speechSynthesis.speak(u);
+    } catch (e) { /* 소리 못 냄 */ }
+  }
+  const stop = () => { if (ok) try { speechSynthesis.cancel(); } catch (e) { /* 무시 */ } };
+  return { ok, speak, stop };
+})();
+const englishOf = (t) => (String(t).match(/[A-Za-z][A-Za-z0-9'’.,!?\- ]*/g) || []).map((x) => x.trim()).filter((x) => /[A-Za-z]{2,}|^[AI]$/.test(x)).join('. ');
+const spk = (text, cls) => (Voice.ok && englishOf(text) ? `<span class="spk ${cls}" data-say="${escapeHTML(englishOf(text))}">🔊</span>` : '');
 function quizHTML(q, order) {
+  const qs = spk(q.q, 'qspk');
   return `
-    <div id="quizQ" class="say"><span id="quizQText"></span></div>
-    <div id="quizChoices" class="n${order.length}">${order.map((ci, i) => `<button class="btn choice c${i % 4}" data-i="${i}"><span class="cn">${i + 1}</span><span class="ctw"><span class="ct">${escapeHTML(q.choices[ci])}</span></span></button>`).join('')}</div>
+    <div id="quizQ" class="say${qs ? ' hasspk' : ''}"><span id="quizQText"></span>${qs}</div>
+    <div id="quizChoices" class="n${order.length}">${order.map((ci, i) => `<button class="btn choice c${i % 4}" data-i="${i}"><span class="cn">${i + 1}</span><span class="ctw"><span class="ct">${escapeHTML(q.choices[ci])}</span></span>${spk(q.choices[ci], 'cspk')}</button>`).join('')}</div>
     <div id="quizFoot" class="row-center">
       <button id="btnHint" class="btn hint"><img src="assets/ui/naru.webp" alt="">힌트</button>
       <div id="hintSay" class="say hidden"><span id="hintText"></span></div>
@@ -897,6 +921,11 @@ function fillQuiz() {
     fitText(b.querySelector('.ct'), 26, 15, true);
   });
   $('btnHint').addEventListener('click', quizHint);
+  document.querySelectorAll('#popBody .spk').forEach((el) => el.addEventListener('click', (e) => {
+    e.stopPropagation(); e.preventDefault();
+    Voice.speak(el.dataset.say);
+    el.classList.remove('talk'); void el.offsetWidth; el.classList.add('talk');
+  }));
 }
 function newQuiz(extra) {
   const type = extra.itemId ? noteType(extra.itemId) : QTYPES[bossType++ % 2];
