@@ -225,6 +225,11 @@
           ".write": "auth != null && root.child('d5/tc').child(auth.uid).exists()",
           ".validate": "newData.isBoolean()"
         }
+      },
+      "rl": {
+        ".read": "auth != null",
+        ".write": "auth != null && root.child('d5/tc').child(auth.uid).exists()",
+        ".validate": "newData.isNumber() && newData.val() <= now"
       }
     }
   }

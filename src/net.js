@@ -71,6 +71,7 @@ export const Net = (() => {
       return { ok: true, id: s.id, p };
     } catch (e) { return { err: 'net' }; }
   }
+  async function reloadAll() { await c.d.set(R('d5/rl'), c.d.serverTimestamp()); }
   async function stuOut() { if (c) try { await c.d.remove(R('d5/c/' + c.uid)); } catch (e) { /* 무시 */ } }
 
   async function teacherState() {
@@ -157,5 +158,5 @@ export const Net = (() => {
   async function chatDel(cls, key) { await c.d.remove(R('d5/m/' + cls + '/' + key)); }
   // 선생님: 학생 진도 바꾸기 (실수로 처음부터 한 학생 되살리기)
   async function setRoom(id, r, ks, needT) { const up = {}; up['d5/p/' + id + '/r'] = r; up['d5/p/' + id + '/ks'] = ks; if (needT) up['d5/p/' + id + '/t'] = 0; await c.d.update(R(''), up); }
-  return { connect, stuLogin, stuOut, teacherState, teacherSet, teacherLogin, teacherOut, watch, resetPin, delStu, push, all, resume, chatWatch, chatSend, chatOff, chatClear, chatDel, setRoom };
+  return { connect, stuLogin, stuOut, teacherState, teacherSet, teacherLogin, teacherOut, watch, resetPin, delStu, push, all, resume, reloadAll, chatWatch, chatSend, chatOff, chatClear, chatDel, setRoom };
 })();

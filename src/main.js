@@ -3,13 +3,13 @@
 //  방 그림 조사 · 가방 · 아이템 쓰기 · 퀴즈 자물쇠 · 순서 퍼즐
 //  요정 힌트 · 꾸미기 · 오프닝 · 엔딩 · 저장
 // =============================================================
-import { ROOMS, JOKE_TOTAL } from './rooms.js?v=25';
-import { TREASURES, TREASURE_PER, TREASURE_ON } from './treasures.js?v=25';
-import { QUESTIONS, QUIZ_SETTINGS } from './questions.js?v=25';
-import { HATS, CAPES } from './costume.js?v=25';
-import { Avatar } from './avatar.js?v=25';
-import { Sound, Music } from './sound.js?v=25';
-import { Net, ONLINE } from './net.js?v=25';
+import { ROOMS, JOKE_TOTAL } from './rooms.js?v=26';
+import { TREASURES, TREASURE_PER, TREASURE_ON } from './treasures.js?v=26';
+import { QUESTIONS, QUIZ_SETTINGS } from './questions.js?v=26';
+import { HATS, CAPES } from './costume.js?v=26';
+import { Avatar } from './avatar.js?v=26';
+import { Sound, Music } from './sound.js?v=26';
+import { Net, ONLINE } from './net.js?v=26';
 const MUSIC_KEYS = ['title', 'v1', 'v2', 'v3', 'v4', 'v5', 'boss', 'ending'];
 
 const $ = (id) => document.getElementById(id);
@@ -2175,7 +2175,7 @@ function showRanks(vi, dt, dw, jk, rankP, last, goOn) {
     const rows = Object.entries(all || {}).filter(([k, v]) => k !== id && k.split('_')[0] === cls && v && v.v && v.v[key]).map(([k, v]) => ({ id: k, ...v.v[key] }));
     const me = ME.v[key] || { t: Math.round(dt), w: dw, j: jk };
     rows.push({ id, ...me });
-    const row = (r, k) => `<div class="rr${r.id === id ? ' me' : ''}"><span class="rn">${medal[k] || k + 1}</span><span class="rw">${r.id === id ? '나' : r.id.split('_')[1] + '번'}</span><span class="rv">${r._v}</span></div>`;
+    const row = (r, k) => `<div class="rr${r.id === id ? ' me' : ''}"><span class="rn">${medal[k] || k + 1}</span><span class="rw">${r.id === id ? '나' : escapeHTML(r.id.split('_')[1]) + '번'}</span><span class="rv">${r._v}</span></div>`;
     const cols = $('popBody').querySelectorAll('.rcol');
     cats.forEach((c, ci) => {
       const L = rows.slice().sort(c.sort).map((r) => ({ ...r, _v: c.val(r) }));
@@ -2718,6 +2718,14 @@ $('btnTChat').addEventListener('click', () => {
   $('tChatBox').classList.remove('hidden');
   drawTChat();
 });
+let tRlArm = false;
+$('btnTReload').addEventListener('click', async () => {
+  const b = $('btnTReload');
+  if (!tRlArm) { tRlArm = true; b.textContent = '한 번 더 누르기'; setTimeout(() => { tRlArm = false; b.textContent = '🔄 모두 새로고침'; }, 3000); return; }
+  tRlArm = false;
+  try { await Net.reloadAll(); Sound.unlock(); b.textContent = '✔ 보냈어요'; } catch (e) { Sound.locked(); b.textContent = '✖ 다시'; }
+  setTimeout(() => { b.textContent = '🔄 모두 새로고침'; }, 3000);
+});
 $('btnTChatX').addEventListener('click', () => { Sound.click(); tChat.stops.forEach((f) => f()); tChat.stops = []; $('tChatBox').classList.add('hidden'); });
 $('btnTChatOff').addEventListener('click', async () => {
   Sound.click();
@@ -2775,8 +2783,10 @@ if (ONLINE) {
 requestAnimationFrame(loop);
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침 (하던 곳 저장 → 다시 들어가서 이어 하기) ---------- */
-const APP_V = 25;
-let updWant = 0;
+const APP_V = 26;
+let updWant = 0, rlWant = false, rlBase = null;
+// 선생님 화면 「모두 새로고침」: d5/rl 값이 바뀌면 새로고침 (처음 받은 값은 기준으로만 씀)
+if (ONLINE) Net.watch('d5/rl', (v) => { const n = typeof v === 'number' ? v : 0; if (rlBase === null) { rlBase = n; return; } if (n > rlBase) { rlBase = n; rlWant = true; } });
 async function checkUpdate() {
   if (DEBUG && !/updtest/.test(location.search)) return;
   try {
@@ -2785,20 +2795,23 @@ async function checkUpdate() {
   } catch (e) { /* 무시 */ }
 }
 function tryUpdate() {
-  if (!updWant || !['title', 'play', 'ending'].includes(game.state)) return;
+  if (updWant) {
+    let g = null;
+    try { g = JSON.parse(sessionStorage.getItem('d5-upd') || 'null'); } catch (e) { g = null; }
+    if (g && g.v === updWant && Date.now() - g.at < 300000) updWant = 0; // 같은 버전으로 계속 새로고침되는 것 막기
+  }
+  if (!updWant && !rlWant) return;
+  if (!['title', 'play', 'ending'].includes(game.state)) return;
   if (game.state === 'title' && !$('newCard').classList.contains('hidden')) return;
-  let g = null;
-  try { g = JSON.parse(sessionStorage.getItem('d5-upd') || 'null'); } catch (e) { g = null; }
-  if (g && g.v === updWant && Date.now() - g.at < 300000) return; // 같은 버전으로 계속 새로고침되는 것 막기
   try {
-    sessionStorage.setItem('d5-upd', JSON.stringify({ v: updWant, at: Date.now() }));
+    if (updWant) sessionStorage.setItem('d5-upd', JSON.stringify({ v: updWant, at: Date.now() }));
     if (ME.id) sessionStorage.setItem('d5-re', JSON.stringify({ id: ME.id, cont: game.state === 'play' }));
   } catch (e) { /* 무시 */ }
   if (game.state === 'play') saveLocal();
   if (ME.id) pushNow(false);
-  const q = new URLSearchParams(location.search); q.set('u', String(updWant));
+  const q = new URLSearchParams(location.search); q.set('u', updWant ? String(updWant) : 'r' + (Date.now() % 1e6));
   setTimeout(() => location.replace(location.pathname + '?' + q.toString() + location.hash), 400);
-  updWant = 0;
+  updWant = 0; rlWant = false;
 }
 setInterval(checkUpdate, 60000);
 setInterval(tryUpdate, 1000);
