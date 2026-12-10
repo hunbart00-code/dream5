@@ -3,13 +3,13 @@
 //  방 그림 조사 · 가방 · 아이템 쓰기 · 퀴즈 자물쇠 · 순서 퍼즐
 //  요정 힌트 · 꾸미기 · 오프닝 · 엔딩 · 저장
 // =============================================================
-import { ROOMS, JOKE_TOTAL } from './rooms.js?v=26';
-import { TREASURES, TREASURE_PER, TREASURE_ON } from './treasures.js?v=26';
-import { QUESTIONS, QUIZ_SETTINGS } from './questions.js?v=26';
-import { HATS, CAPES } from './costume.js?v=26';
-import { Avatar } from './avatar.js?v=26';
-import { Sound, Music } from './sound.js?v=26';
-import { Net, ONLINE } from './net.js?v=26';
+import { ROOMS, JOKE_TOTAL } from './rooms.js?v=27';
+import { TREASURES, TREASURE_PER, TREASURE_ON } from './treasures.js?v=27';
+import { QUESTIONS, QUIZ_SETTINGS } from './questions.js?v=27';
+import { HATS, CAPES } from './costume.js?v=27';
+import { Avatar } from './avatar.js?v=27';
+import { Sound, Music } from './sound.js?v=27';
+import { Net, ONLINE } from './net.js?v=27';
 const MUSIC_KEYS = ['title', 'v1', 'v2', 'v3', 'v4', 'v5', 'boss', 'ending'];
 
 const $ = (id) => document.getElementById(id);
@@ -2783,7 +2783,7 @@ if (ONLINE) {
 requestAnimationFrame(loop);
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침 (하던 곳 저장 → 다시 들어가서 이어 하기) ---------- */
-const APP_V = 26;
+const APP_V = 27;
 let updWant = 0, rlWant = false, rlBase = null;
 // 선생님 화면 「모두 새로고침」: d5/rl 값이 바뀌면 새로고침 (처음 받은 값은 기준으로만 씀)
 if (ONLINE) Net.watch('d5/rl', (v) => { const n = typeof v === 'number' ? v : 0; if (rlBase === null) { rlBase = n; return; } if (n > rlBase) { rlBase = n; rlWant = true; } });

@@ -76,5 +76,5 @@ export const TREASURES = {
   ],
 };
 // 제미나이 보물 그림이 들어오면 true (그 전엔 보물 숨김)
-export const TREASURE_ON = false;
+export const TREASURE_ON = true;
 export const TREASURE_PER = 5;
