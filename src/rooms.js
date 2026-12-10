@@ -736,7 +736,7 @@ export const ROOMS = [
       },
     ],
     notes: {
-      wake: { kind: 'text', text: '⏰ _ _ _ _ up!', size: 60 },
+      wake: { kind: 'text', text: '😴⏰ w _ _ e up!', size: 60 },
       seven: { kind: 'text', text: 'Get up at seven!', size: 48 },
     },
     puzzles: {
@@ -757,7 +757,7 @@ export const ROOMS = [
       clock: { title: '괘종시계', kind: 'clock', start: [12, 45], answer: [7, 0] },
     },
     hints: (g) => {
-      if (!g.got('alarm')) return g.flag('painting') ? '기사 방패에 ____ up! 일어나!' : '벽에 걸린 그림을 봐!';
+      if (!g.got('alarm')) return g.flag('painting') ? '기사 방패에 w _ _ e up! 일어나!' : '벽에 걸린 그림을 봐!';
       if (!g.flag('barrier')) return '스테인드글라스를 빨주노초파남보 순서로!';
       if (!g.got('q4')) return g.flag('curtain') ? 'seven은 7! 괘종시계를 맞춰 봐.' : '왕좌의 방 커튼 뒤를 살펴봐!';
       if (!g.got('q1') || !g.got('q2')) return '꽃병이랑 횃불도 살펴봐!';
