@@ -3,13 +3,13 @@
 //  방 그림 조사 · 가방 · 아이템 쓰기 · 퀴즈 자물쇠 · 순서 퍼즐
 //  요정 힌트 · 꾸미기 · 오프닝 · 엔딩 · 저장
 // =============================================================
-import { ROOMS, JOKE_TOTAL } from './rooms.js?v=22';
-import { TREASURES, TREASURE_PER, TREASURE_ON } from './treasures.js?v=22';
-import { QUESTIONS, QUIZ_SETTINGS } from './questions.js?v=22';
-import { HATS, CAPES } from './costume.js?v=22';
-import { Avatar } from './avatar.js?v=22';
-import { Sound, Music } from './sound.js?v=22';
-import { Net, ONLINE } from './net.js?v=22';
+import { ROOMS, JOKE_TOTAL } from './rooms.js?v=23';
+import { TREASURES, TREASURE_PER, TREASURE_ON } from './treasures.js?v=23';
+import { QUESTIONS, QUIZ_SETTINGS } from './questions.js?v=23';
+import { HATS, CAPES } from './costume.js?v=23';
+import { Avatar } from './avatar.js?v=23';
+import { Sound, Music } from './sound.js?v=23';
+import { Net, ONLINE } from './net.js?v=23';
 const MUSIC_KEYS = ['title', 'v1', 'v2', 'v3', 'v4', 'v5', 'boss', 'ending'];
 
 const $ = (id) => document.getElementById(id);
@@ -423,7 +423,7 @@ function endIntro() {
   });
 }
 $('intro').addEventListener('pointerdown', (e) => { if (e.target.closest('#btnSkip, #btnSceneOut')) return; nextIntro(); });
-$('btnSkip').addEventListener('click', () => { if (game.state === 'intro') endIntro(); });
+$('btnSkip').addEventListener('click', () => { if (game.state === 'intro' && tScenes) endIntro(); });
 
 /* =============================================================
    방 만들기
@@ -2721,7 +2721,7 @@ let tScenes = false;
 function teacherScenes(i) {
   if (!tScenes || i >= SCENE_ORDER.length) {
     tScenes = false;
-    $('btnSkip').textContent = '건너뛰기 ▶▶';
+    $('btnSkip').classList.add('hidden');
     $('btnSceneOut').classList.add('hidden');
     Music.play(null);
     showScreen('teacher');
@@ -2733,7 +2733,7 @@ function teacherScenes(i) {
 $('btnTScenes').addEventListener('click', () => {
   Sound.click();
   tScenes = true;
-  $('btnSkip').textContent = '패스 ▶▶';
+  $('btnSkip').classList.remove('hidden');
   $('btnSceneOut').classList.remove('hidden');
   game.state = 'transition';
   fadeTo(() => teacherScenes(0));
