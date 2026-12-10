@@ -128,6 +128,23 @@
               ".validate": false
             }
           },
+          "v": {
+            "$vi": {
+              ".validate": "$vi.matches(/^v([0-9]|1[0-9])$/) && newData.hasChildren(['t', 'w', 'j'])",
+              "t": {
+                ".validate": "newData.isNumber() && newData.val() >= 30 && newData.val() <= 100000"
+              },
+              "w": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000"
+              },
+              "j": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+              },
+              "$o": {
+                ".validate": false
+              }
+            }
+          },
           "$o": {
             ".validate": false
           }

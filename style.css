@@ -866,3 +866,23 @@ svg.flag { display: inline-block; vertical-align: middle; border-radius: 3px; ov
 .av-pose { filter: drop-shadow(0 8px 6px rgba(80, 40, 120, 0.22)); }
 .av-naru { left: 300px; top: 130px; width: 96px; height: auto; }
 .av2 .hidden { display: none; }
+
+/* 탈출 화면 랭킹(로그인했을 때): 칸들을 조금 줄여 랭킹 줄을 넣음 */
+#popBody.ranked .clear-main { height: 44px; font-size: 40px; }
+#popBody.ranked .clear-main.rank { font-size: 28px; }
+#popBody.ranked .clear-title { top: 44px; height: 46px; font-size: 34px; }
+#popBody.ranked .seals { top: 98px; height: 104px; }
+#popBody.ranked .seal { height: 104px; }
+#popBody.ranked .seal .sic { font-size: 30px; height: 36px; }
+#popBody.ranked .seal .slb { font-size: 17px; }
+#popBody.ranked .seal .sval { font-size: 19px; }
+.ranks { left: 46px; top: 212px; width: 620px; height: 92px; gap: 16px; }
+.rk { flex: 0 0 196px; height: 92px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+.rk .rkh { font-size: 16px; color: var(--ink2); white-space: nowrap; }
+.rk .rkn { font-size: 25px; font-weight: normal; color: var(--purple); white-space: nowrap; }
+.rk .rkn small { font-size: 15px; color: var(--ink2); }
+.rk .rkt { font-size: 14px; color: var(--ink2); white-space: nowrap; }
+.rk.first { border-color: #ffcf5a; background: linear-gradient(180deg, #fffbe8, #fff1c2); box-shadow: 0 4px 0 #f0c24a; animation: stampin 0.38s ease-out; }
+.rk.first .rkn { color: var(--pinkD); }
+#popBody.ranked .clear-reward { top: 312px; height: 34px; font-size: 18px; width: 300px; left: 206px; }
+#popBody.ranked .clear-reward .ti { font-size: 22px; }

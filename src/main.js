@@ -3,12 +3,12 @@
 //  방 그림 조사 · 가방 · 아이템 쓰기 · 퀴즈 자물쇠 · 순서 퍼즐
 //  요정 힌트 · 꾸미기 · 오프닝 · 엔딩 · 저장
 // =============================================================
-import { ROOMS, JOKE_TOTAL } from './rooms.js?v=19';
-import { QUESTIONS, QUIZ_SETTINGS } from './questions.js?v=19';
-import { HATS, CAPES } from './costume.js?v=19';
-import { Avatar } from './avatar.js?v=19';
-import { Sound, Music } from './sound.js?v=19';
-import { Net, ONLINE } from './net.js?v=19';
+import { ROOMS, JOKE_TOTAL } from './rooms.js?v=20';
+import { QUESTIONS, QUIZ_SETTINGS } from './questions.js?v=20';
+import { HATS, CAPES } from './costume.js?v=20';
+import { Avatar } from './avatar.js?v=20';
+import { Sound, Music } from './sound.js?v=20';
+import { Net, ONLINE } from './net.js?v=20';
 const MUSIC_KEYS = ['title', 'v1', 'v2', 'v3', 'v4', 'v5', 'boss', 'ending'];
 
 const $ = (id) => document.getElementById(id);
@@ -144,7 +144,7 @@ function save() {
   pushLater();
 }
 // ---- 서버 저장 (로그인했을 때) ----
-const ME = { id: null, p: null, n: 0, best: {} };
+const ME = { id: null, p: null, n: 0, best: {}, v: {}, vOK: true };
 const bits = (a) => a.reduce((m, v, i) => m | (v ? 1 << i : 0), 0);
 const unbits = (m) => zeros().map((_, i) => ((m || 0) >> i) & 1);
 function progObj(reset) {
@@ -156,6 +156,7 @@ function progObj(reset) {
   if (game.cape) o.cape = game.cape;
   o.n = ME.n | 0;
   BKEYS.forEach((k) => { if (ME.best[k]) o[k] = ME.best[k]; });
+  if (Object.keys(ME.v).length) o.v = ME.v;
   return o;
 }
 let pushT = null;
@@ -171,8 +172,14 @@ function pushNow(reset) {
   if (!ME.id) return Promise.resolve(null);
   clearTimeout(pushT);
   const id = ME.id, o = progObj(reset);
-  const done = (r) => { if (r && ME.id === id) { ME.p = r; BKEYS.forEach((k) => { if (r[k]) ME.best[k] = r[k]; }); } return r; };
-  return Net.push(id, o).then((r) => (r ? done(r) : Net.push(id, legacyObj(o)).then(done)));
+  const done = (r) => { if (r && ME.id === id) { ME.p = r; BKEYS.forEach((k) => { if (r[k]) ME.best[k] = r[k]; }); if (r.v) ME.v = Object.assign({}, r.v); } return r; };
+  // 마을별 기록(v)을 서버가 아직 못 받으면 빼고 저장, 그것도 안 되면 옛 모양으로
+  const noV = () => { const q = Object.assign({}, o); delete q.v; return q; };
+  return Net.push(id, o).then((r) => {
+    if (r) { if (o.v) ME.vOK = true; return done(r); }
+    if (!o.v) return Net.push(id, legacyObj(o)).then(done);
+    return Net.push(id, noV()).then((r2) => { if (r2) { ME.vOK = false; return done(r2); } return Net.push(id, legacyObj(o)).then(done); });
+  });
 }
 function pushLater() { if (!ME.id) return; clearTimeout(pushT); pushT = setTimeout(() => pushNow(false), 600); }
 function fromServer(p) {
@@ -738,6 +745,7 @@ function openPop(kind, title, html, onClose) {
   popClose = onClose || null;
   Music.duck(kind.startsWith('quiz') && !kind.includes('boss'));
   $('pop').className = 'card ' + kind;
+  $('popBody').classList.remove('ranked');
   $('popTitle').textContent = title;
   $('popDots').innerHTML = '';
   $('popBody').innerHTML = html;
@@ -2020,6 +2028,9 @@ function escapeRoom() {
   const got = [dt <= goal, dw === 0, !!game.stars[vi]];
   const before = game.seals[vi] | 0;
   game.seals[vi] = before | bits(got);
+  // 마을 기록(서버 랭킹용): 걸린 시간·틀린 수·찾은 장난 — 마을마다 가장 좋은 값만 남김
+  const jk = game.jokes.filter((j) => j.split(':')[0] === room().id).length;
+  if (dt >= 30) { const key = 'v' + vi, o = ME.v[key]; ME.v[key] = o ? { t: Math.min(o.t, Math.round(dt)), w: Math.min(o.w, dw), j: Math.max(o.j, jk) } : { t: Math.round(dt), w: dw, j: jk }; }
   try { localStorage.setItem(SEAL_KEY, JSON.stringify(game.seals)); } catch (e) { /* 무시 */ }
   const seal = (i, icon, label, val) => `<div class="tile seal${got[i] ? ' got' : ''}" data-i="${i}"><span class="sic">${icon}</span><span class="slb">${label}</span><b class="sval">${val}</b>${got[i] && !(before >> i & 1) ? '<i class="snew">처음!</i>' : ''}</div>`;
   openPop('clear', '탈출 성공!', `
@@ -2030,12 +2041,13 @@ function escapeRoom() {
       ${seal(1, '🎯', '안 틀리기', dw ? `${dw}개 틀림` : '완벽!')}
       ${seal(2, '★', '황금 별', got[2] ? '찾음' : '못 찾음')}
     </div>
+    <div class="row-center ranks hidden"></div>
     ${unlock ? `<div class="tile clear-reward"><span class="ti">${unlock.icon}</span><span>새 모자 · ${unlock.name}</span></div>` : ''}
     <div class="btns"><button id="btnNext" class="btn big">${last ? '꿈에서 깨기' : '다음 마을로 ▶'}</button></div>`);
   game.stampRun = (game.stampRun | 0) + got.filter(Boolean).length;
   // 탈출 화면에서 창을 닫아도 다음 마을부터 이어 하도록
   if (!last) { const k = game.room; game.room = k + 1; saveLocal(); game.room = k; }
-  if (ME.id) classOrder(vi);
+  if (ME.id) { classOrder(vi); pushNow(false).then(() => villageRanks(vi, dt, dw, jk)); }
   document.querySelectorAll('.seal').forEach((el, i) => setTimeout(() => {
     if (popKind !== 'clear') return;
     el.classList.add('stamped');
@@ -2065,6 +2077,31 @@ async function classOrder(vi) {
   el.classList.add('rank');
   el.textContent = n === 1 ? '🥇 우리 반 첫 번째 탈출!' : `🏃 우리 반 ${n}번째 탈출!`;
   if (n === 1) { Sound.star(); const [x, y] = centerOf(el); sparkle(x, y, 30, ['#ffd84a', '#ffffff'], 240); }
+}
+
+// 마을마다 우리 반 랭킹 세 가지: 빠른 탈출 · 안 틀리기 · 장난 찾기
+async function villageRanks(vi, dt, dw, jk) {
+  const id = ME.id, cls = id.split('_')[0], key = 'v' + vi;
+  const all = await Net.all().catch(() => null);
+  if (!all || popKind !== 'clear' || ME.id !== id || !ME.vOK) return;
+  const rows = Object.entries(all).filter(([k, v]) => k !== id && k.split('_')[0] === cls && v && v.v && v.v[key]).map(([k, v]) => ({ id: k, ...v.v[key] }));
+  const me = ME.v[key] || { t: Math.round(dt), w: dw, j: jk };
+  rows.push({ id, ...me });
+  const no = (k) => `${k.split('_')[1]}번`;
+  const cats = [
+    { icon: '⚡', label: '빠른 탈출', sort: (a, b) => a.t - b.t || a.w - b.w, val: (r) => fmtTime(r.t) },
+    { icon: '🎯', label: '안 틀리기', sort: (a, b) => a.w - b.w || a.t - b.t, val: (r) => `${r.w}개 틀림` },
+    { icon: '😆', label: '장난 찾기', sort: (a, b) => b.j - a.j || a.t - b.t, val: (r) => `${r.j}개` },
+  ];
+  const el = document.querySelector('.ranks');
+  if (!el) return;
+  el.innerHTML = cats.map((c) => {
+    const L = rows.slice().sort(c.sort), k = L.findIndex((r) => r.id === id), top = L[0];
+    return `<div class="tile rk${k === 0 ? ' first' : ''}"><span class="rkh">${c.icon} ${c.label}</span><b class="rkn">${k === 0 ? '🥇 1등' : `${k + 1}등`}<small> / ${L.length}명</small></b><span class="rkt">${k === 0 ? c.val(me) : `1등 ${no(top.id)} · ${c.val(top)}`}</span></div>`;
+  }).join('');
+  el.classList.remove('hidden');
+  document.querySelector('#popBody').classList.add('ranked');
+  if (el.querySelector('.first')) { Sound.star(); }
 }
 
 /* ---------- 아직 안 만든 마을 ---------- */
@@ -2380,7 +2417,7 @@ $('btnLogin').addEventListener('click', async () => {
     return lBad(r.err === 'net' ? '인터넷 연결을 확인해 주세요' : '비밀번호가 달라요');
   }
   fails = 0;
-  ME.id = r.id; ME.p = r.p || null; ME.n = (r.p && r.p.n) | 0; ME.best = {}; BKEYS.forEach((k) => { if (r.p && r.p[k]) ME.best[k] = r.p[k]; });
+  ME.id = r.id; ME.p = r.p || null; ME.n = (r.p && r.p.n) | 0; ME.best = {}; BKEYS.forEach((k) => { if (r.p && r.p[k]) ME.best[k] = r.p[k]; }); ME.v = Object.assign({}, (r.p && r.p.v) || {});
   Sound.unlock();
   $('whoTxt').textContent = `${cls}반 ${no}번`;
   $('loginCard').classList.add('hidden');
@@ -2393,7 +2430,7 @@ $('btnLogin').addEventListener('click', async () => {
 $('btnOut').addEventListener('click', () => {
   Sound.click();
   Net.stuOut();
-  ME.id = null; ME.p = null; ME.n = 0; ME.best = {};
+  ME.id = null; ME.p = null; ME.n = 0; ME.best = {}; ME.v = {};
   $('whoTag').classList.add('hidden');
   $('titleBtns').classList.add('hidden');
   $('loginCard').classList.remove('hidden');

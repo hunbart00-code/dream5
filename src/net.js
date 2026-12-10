@@ -107,6 +107,13 @@ export const Net = (() => {
         out = Object.assign({}, loc);
         const b = better(cur && cur.b, loc.b);
         if (b) out.b = b; else delete out.b;
+        // 마을 기록은 마을마다 가장 좋은 값끼리 합침 (다른 크롬북 기록도 살림)
+        const cv = (cur && cur.v) || {}, lv = loc.v || {};
+        const vk = [...new Set([...Object.keys(cv), ...Object.keys(lv)])];
+        if (loc.v && vk.length) {
+          out.v = {};
+          vk.forEach((key) => { const a = cv[key], c = lv[key]; out.v[key] = !a ? c : !c ? a : { t: Math.min(a.t, c.t), w: Math.min(a.w, c.w), j: Math.max(a.j, c.j) }; });
+        }
         out.n = Math.max((cur && cur.n) || 0, loc.n || 0);
         out.at = k.d.serverTimestamp();
         return out;
