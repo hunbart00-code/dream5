@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=21">
+  <link rel="stylesheet" href="style.css?v=22">
   <script type="importmap">
     { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
   </script>
@@ -48,6 +48,11 @@
         <button id="btnStart" class="btn big">시작하기</button>
         <button id="btnContinue" class="btn big alt hidden">이어하기</button>
       </div>
+      <button id="btnRestore" class="btn hidden">↩ <span id="restoreTxt"></span></button>
+      <div id="newCard" class="card hidden">
+        <div id="newTxt"></div>
+        <div class="btns"><button id="btnNewKeep" class="btn big alt">이어하기</button><button id="btnNewGo" class="btn big">처음부터</button></div>
+      </div>
     </section>
 
     <!-- 선생님 화면 -->
@@ -55,12 +60,18 @@
       <div id="tCard" class="card">
         <div id="tHead">
           <div id="tTitle">탈출왕 진행 상황</div>
+          <button id="btnTChat" class="btn">💬 채팅</button>
           <button id="btnTScenes" class="btn">컷신 보기</button>
           <button id="btnTOut" class="btn">나가기</button>
         </div>
         <div id="tCols" class="trow th"><span>번호</span><span>지금</span><span>열쇠</span><span>별</span><span>틀림</span><span>시간</span><span>최고 기록</span><span>완주</span><span></span></div>
         <div id="tList"></div>
       </div>
+      <div id="tChatBox" class="card hidden">
+        <div id="tChatHead"><span>💬 반 채팅</span><button id="btnTChatOff" class="btn">켜짐</button><button id="btnTChatClr" class="btn warn">모두 지우기</button><button id="btnTChatX" class="btn x">✕</button></div>
+        <div id="tChatList"></div>
+      </div>
+      <div id="tRoomPick" class="card hidden"><div id="tRoomTxt"></div><div id="tRoomBtns"></div><button id="btnTRoomX" class="btn">취소</button></div>
     </section>
 
     <!-- 인트로 컷신 -->
@@ -84,8 +95,15 @@
         <span class="stat bad">✖ <b id="wrongTxt">0</b></span>
       </div>
       <div id="topBtns" class="btns">
+        <button id="btnChat" class="btn icon hidden">💬<i id="chatDot" class="hidden"></i></button>
         <button id="btnCloset" class="btn icon">👒</button>
         <button id="btnSound" class="btn icon">🔊</button>
+      </div>
+      <div id="chatBox" class="card hidden">
+        <div id="chatHead"><span>💬 우리 반</span><button id="btnChatX" class="btn x">✕</button></div>
+        <div id="chatList"></div>
+        <div id="chatBrag"></div>
+        <div id="chatIn"><input id="chatTxt" maxlength="40" autocomplete="off"><button id="btnChatSend" class="btn">보내기</button></div>
       </div>
       <div id="room">
         <img id="roomImg" alt="">
@@ -124,7 +142,7 @@
           <div class="tile ebox"><span>⏱ 걸린 시간</span><b id="endTime">00:00</b></div>
           <div class="tile ebox"><span>✖ 틀린 문제</span><b id="endWrong">0개</b></div>
           <div class="tile ebox"><span>★ 황금 별</span><b id="endStars">0 / 5</b></div>
-          <div class="tile ebox"><span>😆 숨은 장난</span><b id="endJokes">0</b></div>
+          <div class="tile ebox"><span>💎 숨은 보물</span><b id="endJokes">0</b></div>
           <div id="endRankRow" class="tile erow hidden"><span>🏅 우리 반 순위</span><b id="endRank">-</b></div>
         </div>
         <div class="btns"><button id="btnNextPart" class="btn big hidden">2부로 ▶</button><button id="btnAgain" class="btn big">처음부터</button></div>
@@ -137,6 +155,6 @@
   <div id="fade"></div>
   <div id="rotate">📱↻</div>
 
-  <script type="module" src="src/main.js?v=21"></script>
+  <script type="module" src="src/main.js?v=22"></script>
 </body>
 </html>

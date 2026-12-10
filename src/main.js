@@ -3,12 +3,13 @@
 //  방 그림 조사 · 가방 · 아이템 쓰기 · 퀴즈 자물쇠 · 순서 퍼즐
 //  요정 힌트 · 꾸미기 · 오프닝 · 엔딩 · 저장
 // =============================================================
-import { ROOMS, JOKE_TOTAL } from './rooms.js?v=21';
-import { QUESTIONS, QUIZ_SETTINGS } from './questions.js?v=21';
-import { HATS, CAPES } from './costume.js?v=21';
-import { Avatar } from './avatar.js?v=21';
-import { Sound, Music } from './sound.js?v=21';
-import { Net, ONLINE } from './net.js?v=21';
+import { ROOMS, JOKE_TOTAL } from './rooms.js?v=22';
+import { TREASURES, TREASURE_PER, TREASURE_ON } from './treasures.js?v=22';
+import { QUESTIONS, QUIZ_SETTINGS } from './questions.js?v=22';
+import { HATS, CAPES } from './costume.js?v=22';
+import { Avatar } from './avatar.js?v=22';
+import { Sound, Music } from './sound.js?v=22';
+import { Net, ONLINE } from './net.js?v=22';
 const MUSIC_KEYS = ['title', 'v1', 'v2', 'v3', 'v4', 'v5', 'boss', 'ending'];
 
 const $ = (id) => document.getElementById(id);
@@ -106,6 +107,7 @@ const game = {
   hatsOpen: 0, hat: null, cape: null,
   seals: Array(20).fill(0), // 마을별 도장 (1 시간 안 · 2 안 틀림 · 4 황금 별) — 가장 좋았던 것
   jokes: [],              // 찾은 숨은 장난
+  treasures: [],          // 찾은 숨은 보물 (마을id:번호)
   combo: 0, bestCombo: 0, flash: 0,
   rs: null, // 지금 방의 상태
 };
@@ -134,7 +136,7 @@ function saveLocal() {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       room: game.room, keys: game.keys, stars: game.stars, wrong: game.wrong, time: Math.floor(game.time),
       hatsOpen: game.hatsOpen, hat: game.hat, cape: game.cape,
-      seals: game.seals, jokes: game.jokes, bestCombo: game.bestCombo, flash: game.flash, stampRun: game.stampRun | 0,
+      seals: game.seals, jokes: game.jokes, treasures: game.treasures, bestCombo: game.bestCombo, flash: game.flash, stampRun: game.stampRun | 0,
       rs: packRS(game.rs),
     }));
   } catch (e) { /* 저장 안 되는 환경 */ }
@@ -144,7 +146,7 @@ function save() {
   pushLater();
 }
 // ---- 서버 저장 (로그인했을 때) ----
-const ME = { id: null, p: null, n: 0, best: {}, v: {}, vOK: true };
+const ME = { id: null, p: null, n: 0, best: {}, v: {}, vOK: true, bk: null };
 const bits = (a) => a.reduce((m, v, i) => m | (v ? 1 << i : 0), 0);
 const unbits = (m) => zeros().map((_, i) => ((m || 0) >> i) & 1);
 function progObj(reset) {
@@ -157,6 +159,7 @@ function progObj(reset) {
   o.n = ME.n | 0;
   BKEYS.forEach((k) => { if (ME.best[k]) o[k] = ME.best[k]; });
   if (Object.keys(ME.v).length) o.v = ME.v;
+  if (ME.bk) o.bk = ME.bk;
   return o;
 }
 let pushT = null;
@@ -174,7 +177,7 @@ function pushNow(reset) {
   const id = ME.id, o = progObj(reset);
   const done = (r) => { if (r && ME.id === id) { ME.p = r; BKEYS.forEach((k) => { if (r[k]) ME.best[k] = r[k]; }); if (r.v) ME.v = Object.assign({}, r.v); } return r; };
   // 마을별 기록(v)을 서버가 아직 못 받으면 빼고 저장, 그것도 안 되면 옛 모양으로
-  const noV = () => { const q = Object.assign({}, o); delete q.v; return q; };
+  const noV = () => { const q = Object.assign({}, o); delete q.v; delete q.bk; return q; };
   return Net.push(id, o).then((r) => {
     if (r) { if (o.v) ME.vOK = true; return done(r); }
     if (!o.v) return Net.push(id, legacyObj(o)).then(done);
@@ -527,6 +530,46 @@ function renderDarks() {
     box.appendChild(el);
   });
   $('dim').classList.toggle('on', !!(v.dim && !game.rs.flags.has(v.dim)));
+  renderTreasures();
+}
+
+/* ---------- 숨은 보물 (마을마다 5개, 뒤 마을일수록 작고 흐림) ---------- */
+const TREASURE_SIZE = [5.6, 5.4, 5.2, 5, 4.8, 4.6, 4.4, 4.2, 4, 3.8];
+const TREASURE_ALPHA = [1, 1, 0.97, 0.95, 0.93, 0.9, 0.88, 0.86, 0.84, 0.82];
+const tKey = (rid, n) => `${rid}:${n}`;
+const treasuresIn = (rid) => game.treasures.filter((k) => k.split(':')[0] === rid).length;
+function renderTreasures() {
+  const spots = $('spots');
+  spots.querySelectorAll('.treasure').forEach((el) => el.remove());
+  const r = room(), v = curView(), vi = vIndex();
+  if (!TREASURE_ON || !r || v.dim && !game.rs.flags.has(v.dim)) return;
+  const inDark = (t) => (v.darks || []).some((d) => !game.rs.flags.has(d.lit) && t.x >= d.rect[0] && t.x <= d.rect[0] + d.rect[2] && t.y >= d.rect[1] && t.y <= d.rect[1] + d.rect[3]);
+  (TREASURES[r.id] || []).forEach((t, i) => {
+    if (t.view !== game.rs.view || game.treasures.includes(tKey(r.id, t.n)) || inDark(t)) return;
+    const b = document.createElement('button');
+    b.className = 'treasure';
+    const w = TREASURE_SIZE[vi] || 4;
+    Object.assign(b.style, { left: `calc(${t.x}% - ${w / 2}%)`, top: `calc(${t.y}% - ${w * 0.9}%)`, width: w + '%', opacity: TREASURE_ALPHA[vi] || 0.85, animationDelay: `${(i * 1.7) % 6}s` });
+    b.innerHTML = `<img src="assets/treasure/${r.id}_${t.n}.webp" alt="">`;
+    b.addEventListener('click', (e) => { e.stopPropagation(); findTreasure(t, b); });
+    spots.appendChild(b);
+  });
+}
+function findTreasure(t, el) {
+  if (game.state !== 'play' || game.rs.escaped) return;
+  const id = tKey(room().id, t.n);
+  if (game.treasures.includes(id)) return;
+  game.treasures.push(id);
+  const [x, y] = centerOf(el);
+  sparkle(x, y, 30, ['#ffd84a', '#ffffff', '#ff9fd0', '#8fe9ff'], 260);
+  const fly = el.cloneNode(true);
+  fly.className = 'treasure fly';
+  el.replaceWith(fly);
+  setTimeout(() => fly.remove(), 1300);
+  Sound.star();
+  say(`💎 보물 발견! ${t.name} (${treasuresIn(room().id)}/${TREASURE_PER})`);
+  if (avatar) avatar.react('cheer');
+  saveLocal();
 }
 
 let tap = { x: 0, y: 0 };
@@ -2057,8 +2100,8 @@ function escapeRoom() {
   const got = [dt <= goal, dw === 0, !!game.stars[vi]];
   const before = game.seals[vi] | 0;
   game.seals[vi] = before | bits(got);
-  // 마을 기록(서버 랭킹용): 걸린 시간·틀린 수·찾은 장난 — 마을마다 가장 좋은 값만 남김
-  const jk = game.jokes.filter((j) => j.split(':')[0] === room().id).length;
+  // 마을 기록(서버 랭킹용): 걸린 시간·틀린 수·찾은 보물 — 마을마다 가장 좋은 값만 남김
+  const jk = treasuresIn(room().id);
   if (dt >= 30) { const key = 'v' + vi, o = ME.v[key]; ME.v[key] = o ? { t: Math.min(o.t, Math.round(dt)), w: Math.min(o.w, dw), j: Math.max(o.j, jk) } : { t: Math.round(dt), w: dw, j: jk }; }
   try { localStorage.setItem(SEAL_KEY, JSON.stringify(game.seals)); } catch (e) { /* 무시 */ }
   const seal = (i, icon, label, val) => `<div class="tile seal${got[i] ? ' got' : ''}" data-i="${i}"><span class="sic">${icon}</span><span class="slb">${label}</span><b class="sval">${val}</b>${got[i] && !(before >> i & 1) ? '<i class="snew">처음!</i>' : ''}</div>`;
@@ -2076,6 +2119,7 @@ function escapeRoom() {
   game.stampRun = (game.stampRun | 0) + got.filter(Boolean).length;
   // 탈출 화면에서 창을 닫아도 다음 마을부터 이어 하도록
   if (!last) { const k = game.room; game.room = k + 1; saveLocal(); game.room = k; }
+  chat.brags = [`🚪 ${vi + 1}마을 탈출! ⏱ ${fmtTime(dt)}`];
   if (ME.id) { classOrder(vi); pushNow(false).then(() => villageRanks(vi, dt, dw, jk)); }
   document.querySelectorAll('.seal').forEach((el, i) => setTimeout(() => {
     if (popKind !== 'clear') return;
@@ -2108,7 +2152,7 @@ async function classOrder(vi) {
   if (n === 1) { Sound.star(); const [x, y] = centerOf(el); sparkle(x, y, 30, ['#ffd84a', '#ffffff'], 240); }
 }
 
-// 마을마다 우리 반 랭킹 세 가지: 빠른 탈출 · 안 틀리기 · 장난 찾기
+// 마을마다 우리 반 랭킹 세 가지: 빠른 탈출 · 안 틀리기 · 보물 찾기
 async function villageRanks(vi, dt, dw, jk) {
   const id = ME.id, cls = id.split('_')[0], key = 'v' + vi;
   const all = await Net.all().catch(() => null);
@@ -2120,18 +2164,78 @@ async function villageRanks(vi, dt, dw, jk) {
   const cats = [
     { icon: '⚡', label: '빠른 탈출', sort: (a, b) => a.t - b.t || a.w - b.w, val: (r) => fmtTime(r.t) },
     { icon: '🎯', label: '안 틀리기', sort: (a, b) => a.w - b.w || a.t - b.t, val: (r) => `${r.w}개 틀림` },
-    { icon: '😆', label: '장난 찾기', sort: (a, b) => b.j - a.j || a.t - b.t, val: (r) => `${r.j}개` },
-  ];
+    { icon: '💎', label: '보물 찾기', sort: (a, b) => b.j - a.j || a.t - b.t, val: (r) => `${r.j}개` },
+  ].filter((c) => TREASURE_ON || c.icon !== '💎');
   const el = document.querySelector('.ranks');
   if (!el) return;
   el.innerHTML = cats.map((c) => {
     const L = rows.slice().sort(c.sort), k = L.findIndex((r) => r.id === id), top = L[0];
+    if (k === 0 && L.length > 1) chat.brags.unshift(`🥇 ${vi + 1}마을 ${c.icon}${c.label} 1등!`);
     return `<div class="tile rk${k === 0 ? ' first' : ''}"><span class="rkh">${c.icon} ${c.label}</span><b class="rkn">${k === 0 ? '🥇 1등' : `${k + 1}등`}<small> / ${L.length}명</small></b><span class="rkt">${k === 0 ? c.val(me) : `1등 ${no(top.id)} · ${c.val(top)}`}</span></div>`;
   }).join('');
   el.classList.remove('hidden');
   document.querySelector('#popBody').classList.add('ranked');
   if (el.querySelector('.first')) { Sound.star(); }
 }
+
+
+/* ---------- 반 채팅 (자랑하기) — 같은 반끼리만, 선생님이 끄고 지울 수 있음 ---------- */
+const BAD = /(시발|씨발|씨빨|ㅅㅂ|ㅆㅂ|ㅅ1ㅂ|시바|씨바|병신|븅신|ㅂㅅ|개새|새끼|ㅅㄲ|지랄|ㅈㄹ|존나|졸라|ㅈㄴ|닥쳐|꺼져|미친|ㅁㅊ|죽어|뒤져|엿\s?먹|느금|니애미|애미|애비|fuck|shit|bitch)/gi;
+const cleanChat = (t) => t.replace(BAD, (m) => '♥'.repeat(Math.min(3, m.length)));
+const FUN_BRAG = ['😎 이 정도는 쉽지~', '🏃 따라올 수 있으면 와 봐!', '👀 누가 나보다 빨라?', '🔥 오늘 컨디션 최고!', '🤫 힌트 안 쓰고 깼다', '👑 탈출왕은 나야 나'];
+const chat = { stop: null, offStop: null, msgs: [], off: false, open: false, last: 0, seenAt: 0, brags: [] };
+function chatStopAll() {
+  if (chat.stop) chat.stop(); if (chat.offStop) chat.offStop();
+  chat.stop = chat.offStop = null; chat.msgs = []; chat.open = false;
+  $('chatBox').classList.add('hidden'); $('btnChat').classList.add('hidden');
+}
+function chatStart() {
+  chatStopAll();
+  if (!ME.id || !ONLINE) return;
+  $('btnChat').classList.remove('hidden');
+  const cls = ME.id.split('_')[0];
+  chat.stop = Net.chatWatch(cls, (list) => { chat.msgs = list; drawChat(); });
+  chat.offStop = Net.watch('d5/off/' + cls, (v) => { chat.off = v === true; drawChat(); });
+}
+function bragList() {
+  const out = chat.brags.slice(0, 2);
+  const tc = game.treasures.length;
+  if (tc) out.push(`💎 보물 ${tc}개 찾았다`);
+  const st = game.stars.reduce((a, b) => a + b, 0);
+  if (st) out.push(`★ 황금 별 ${st}개`);
+  const f = FUN_BRAG.slice().sort(() => Math.random() - 0.5);
+  while (out.length < 4) out.push(f.pop());
+  return out.slice(0, 4);
+}
+function drawChat() {
+  const mine = ME.id;
+  const newest = chat.msgs.reduce((m, x) => Math.max(m, x.at || 0), 0);
+  if (chat.open) chat.seenAt = newest;
+  const unread = chat.msgs.some((x) => x.id !== mine && (x.at || 0) > chat.seenAt);
+  $('chatDot').classList.toggle('hidden', !unread || chat.open);
+  if (!chat.open) return;
+  const L = $('chatList');
+  L.innerHTML = chat.msgs.map((x) => `<div class="cm${x.id === mine ? ' me' : ''}"><b>${escapeHTML(String(x.id).split('_')[1] || '?')}번</b><span>${escapeHTML(cleanChat(String(x.t || '')))}</span></div>`).join('') || '<div class="cm none">💬</div>';
+  L.scrollTop = L.scrollHeight;
+  $('chatTxt').disabled = chat.off; $('btnChatSend').disabled = chat.off;
+  $('chatTxt').placeholder = chat.off ? '🔒' : '';
+  $('chatBrag').innerHTML = chat.off ? '' : bragList().map((t) => `<button class="btn brag">${escapeHTML(t)}</button>`).join('');
+  $('chatBrag').querySelectorAll('.brag').forEach((b) => b.addEventListener('click', () => sendChat(b.textContent)));
+}
+async function sendChat(text) {
+  const t = cleanChat(String(text || '').trim()).slice(0, 40);
+  if (!t || chat.off || !ME.id) return;
+  if (Date.now() - chat.last < 5000) { const b = $('btnChatSend'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); Sound.locked(); return; }
+  chat.last = Date.now();
+  $('chatTxt').value = '';
+  Sound.click();
+  const ok = await Net.chatSend(ME.id.split('_')[0], ME.id, t);
+  if (!ok) Sound.locked();
+}
+$('btnChat').addEventListener('click', () => { Sound.click(); chat.open = !chat.open; $('chatBox').classList.toggle('hidden', !chat.open); drawChat(); if (chat.open) setTimeout(() => $('chatTxt').focus(), 50); });
+$('btnChatX').addEventListener('click', () => { Sound.click(); chat.open = false; $('chatBox').classList.add('hidden'); drawChat(); });
+$('btnChatSend').addEventListener('click', () => sendChat($('chatTxt').value));
+$('chatTxt').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') sendChat($('chatTxt').value); });
 
 /* ---------- 아직 안 만든 마을 ---------- */
 function showSoon() {
@@ -2189,14 +2293,16 @@ function showEnding(p = PARTS[0]) {
   $('endWrong').textContent = `${game.wrong}개`;
   $('endStars').textContent = `${partStars(p)} / 5`;
   const ids = ROOMS.slice(p.from, p.to + 1).map((r) => r.id);
-  const jk = game.jokes.filter((j) => ids.includes(j.split(':')[0])).length;
-  $('endJokes').textContent = `${jk} / ${JOKE_TOTAL[p.n - 1] || 0}`;
+  const jk = game.treasures.filter((j) => ids.includes(j.split(':')[0])).length;
+  $('endJokes').textContent = `${jk} / ${ids.length * TREASURE_PER}`;
+  $('endJokes').parentElement.classList.toggle('hidden', !TREASURE_ON);
+  $('endStars').parentElement.classList.toggle('wide', !TREASURE_ON);
   const titles = [
     [game.wrong === 0, '🎯 백발백중'],
     [game.bestCombo >= 8, '🔥 콤보왕'],
     [(game.stampRun | 0) >= 15, '🏅 도장왕'],
     [partStars(p) >= 5, '⭐ 보물 사냥꾼'],
-    [jk >= 20, '😆 장난꾸러기'],
+    [jk >= 20, '💎 보물 사냥꾼'],
     [game.flash >= 8, '⚡ 번개손'],
     [game.time < 20 * 60, '🚀 번개 탈출'],
   ].filter((t) => t[0]).map((t) => t[1]).slice(0, 3);
@@ -2289,7 +2395,7 @@ function fitBlock(el, max, min) {
    시작 · 이어하기
    ============================================================= */
 function newGame(from) {
-  Object.assign(game, { room: 0, keys: zeros(), stars: zeros(), wrong: 0, time: 0, hatsOpen: 0, hat: null, cape: null, jokes: [], combo: 0, bestCombo: 0, flash: 0, stampRun: 0 });
+  Object.assign(game, { room: 0, keys: zeros(), stars: zeros(), wrong: 0, time: 0, hatsOpen: 0, hat: null, cape: null, jokes: [], treasures: [], combo: 0, bestCombo: 0, flash: 0, stampRun: 0 });
   try { const o = JSON.parse(localStorage.getItem(SEAL_KEY) || 'null'); if (Array.isArray(o)) game.seals = fit(o); } catch (e) { /* 무시 */ }
   if (from) {
     game.room = clamp(from.room | 0, 0, NV - 1);
@@ -2300,7 +2406,8 @@ function newGame(from) {
     game.hatsOpen = from.hatsOpen | 0;
     game.hat = from.hat || null;
     game.cape = from.cape || null;
-    if (Array.isArray(from.jokes)) game.jokes = from.jokes.slice(0, 80);
+    if (Array.isArray(from.jokes)) game.jokes = from.jokes.slice(0, 200);
+    if (Array.isArray(from.treasures)) game.treasures = from.treasures.slice(0, 100);
     game.bestCombo = from.bestCombo | 0;
     game.flash = from.flash | 0;
     game.stampRun = from.stampRun | 0;
@@ -2312,10 +2419,65 @@ $('title').addEventListener('pointerdown', () => {
   Sound.init();
   if (game.state === 'title') Music.play('title');
 });
+// 실수로 처음부터 누르는 것 막기: 기록이 있으면 한 번 더 묻고, 지난 기록은 보관해 되돌릴 수 있게
+const BK_KEY = SAVE_KEY + '-bk';
+function progressOf() {
+  const lc = loadSave(), sp = ME.p;
+  const lr = lc ? (lc.room | 0) + (lc.rs && lc.rs.bag && lc.rs.bag.length ? 0.5 : 0) : -1;
+  const sr = sp ? (sp.r | 0) : -1;
+  const far = Math.max(lr, sr, sp && sp.ks ? unbits(sp.ks).lastIndexOf(1) + 1 : -1);
+  const has = (lc && ((lc.room | 0) > 0 || (lc.time | 0) > 60 || (lc.rs && lc.rs.bag && lc.rs.bag.length))) || (sp && ((sp.r | 0) > 0 || (sp.ks | 0) > 0));
+  return { has: !!has, room: Math.floor(Math.max(0, far)), lc, sp };
+}
+function backupNow(pr) {
+  try { if (pr.lc) localStorage.setItem(BK_KEY, JSON.stringify(pr.lc)); } catch (e) { /* 무시 */ }
+  const src = pr.sp && (pr.sp.r | 0) >= ((pr.lc && pr.lc.room) | 0) ? { r: pr.sp.r | 0, ks: pr.sp.ks | 0, st: pr.sp.st | 0, t: pr.sp.t | 0, w: pr.sp.w | 0 }
+    : pr.lc ? { r: pr.lc.room | 0, ks: bits(pr.lc.keys || []), st: bits(pr.lc.stars || []), t: pr.lc.time | 0, w: pr.lc.wrong | 0 } : null;
+  if (src && src.r > 0) ME.bk = src;
+}
+function showRestore() {
+  let bk = null;
+  try { bk = JSON.parse(localStorage.getItem(BK_KEY) || 'null'); } catch (e) { bk = null; }
+  const lr = bk ? bk.room | 0 : -1, sr = ME.bk ? ME.bk.r | 0 : -1;
+  const pr = progressOf();
+  const best = Math.max(lr, sr);
+  const on = best > 0 && best > pr.room;
+  $('btnRestore').classList.toggle('hidden', !on);
+  if (on) $('restoreTxt').textContent = `지난 기록 ${best + 1}마을부터`;
+}
+$('btnRestore').addEventListener('click', () => {
+  Sound.init(); Sound.click();
+  let bk = null;
+  try { bk = JSON.parse(localStorage.getItem(BK_KEY) || 'null'); } catch (e) { bk = null; }
+  const useLocal = bk && (!ME.bk || (bk.room | 0) >= (ME.bk.r | 0));
+  if (useLocal) { newGame(bk); }
+  else { newGame(null); game.room = ME.bk.r | 0; game.keys = unbits(ME.bk.ks); game.stars = unbits(ME.bk.st); game.time = ME.bk.t | 0; game.wrong = ME.bk.w | 0; }
+  game.rs = null;
+  save();
+  if (ME.id) pushNow(true);
+  try { localStorage.removeItem(BK_KEY); } catch (e) { /* 무시 */ }
+  ME.bk = null;
+  $('btnRestore').classList.add('hidden');
+  $('btnContinue').classList.remove('hidden');
+  $('btnContinue').click();
+});
+$('btnNewKeep').addEventListener('click', () => { Sound.click(); $('newCard').classList.add('hidden'); $('titleBtns').classList.remove('hidden'); $('btnContinue').click(); });
+$('btnNewGo').addEventListener('click', () => { Sound.click(); $('newCard').classList.add('hidden'); $('titleBtns').classList.remove('hidden'); backupNow(progressOf()); startNew(); });
 $('btnStart').addEventListener('click', () => {
   Sound.init();
-  Music.preload(['v1']);
   Sound.click();
+  const pr = progressOf();
+  if (pr.has) {
+    $('newTxt').textContent = `${pr.room + 1}마을까지 했어요. 처음부터 할까요?`;
+    $('titleBtns').classList.add('hidden');
+    $('btnRestore').classList.add('hidden');
+    $('newCard').classList.remove('hidden');
+    return;
+  }
+  startNew();
+});
+function startNew() {
+  Music.preload(['v1']);
   clearSave();
   newGame(null);
   if (ME.p) {
@@ -2326,7 +2488,7 @@ $('btnStart').addEventListener('click', () => {
     pushNow(true);
   }
   startIntro();
-});
+}
 $('btnContinue').addEventListener('click', () => {
   Sound.init();
   Music.preload(['v1']);
@@ -2446,7 +2608,7 @@ $('btnLogin').addEventListener('click', async () => {
     return lBad(r.err === 'net' ? '인터넷 연결을 확인해 주세요' : '비밀번호가 달라요');
   }
   fails = 0;
-  ME.id = r.id; ME.p = r.p || null; ME.n = (r.p && r.p.n) | 0; ME.best = {}; BKEYS.forEach((k) => { if (r.p && r.p[k]) ME.best[k] = r.p[k]; }); ME.v = Object.assign({}, (r.p && r.p.v) || {});
+  ME.id = r.id; ME.p = r.p || null; ME.n = (r.p && r.p.n) | 0; ME.best = {}; BKEYS.forEach((k) => { if (r.p && r.p[k]) ME.best[k] = r.p[k]; }); ME.v = Object.assign({}, (r.p && r.p.v) || {}); ME.bk = (r.p && r.p.bk) || null;
   Sound.unlock();
   $('whoTxt').textContent = `${cls}반 ${no}번`;
   $('loginCard').classList.add('hidden');
@@ -2454,12 +2616,16 @@ $('btnLogin').addEventListener('click', async () => {
   $('whoTag').classList.remove('hidden');
   $('titleBtns').classList.remove('hidden');
   const p = ME.p;
-  $('btnContinue').classList.toggle('hidden', !(p && (p.r > 0 || p.ks > 0 || p.t > 0)));
+  $('btnContinue').classList.toggle('hidden', !(p && (p.r > 0 || p.ks > 0 || p.t > 0) || loadSave()));
+  showRestore();
+  chatStart();
 });
 $('btnOut').addEventListener('click', () => {
   Sound.click();
   Net.stuOut();
-  ME.id = null; ME.p = null; ME.n = 0; ME.best = {}; ME.v = {};
+  ME.id = null; ME.p = null; ME.n = 0; ME.best = {}; ME.v = {}; ME.bk = null;
+  chatStopAll();
+  $('newCard').classList.add('hidden'); $('btnRestore').classList.add('hidden');
   $('whoTag').classList.add('hidden');
   $('titleBtns').classList.add('hidden');
   $('loginCard').classList.remove('hidden');
@@ -2489,9 +2655,10 @@ function drawTeacher() {
     const now = p.t > 0 || p.r > 0 ? `${(p.r | 0) + 1}마을` : '-';
     const bk = [...BKEYS].reverse().find((k) => p[k]);
     const best = bk ? `${BKEYS.indexOf(bk) + 1}부 ${fmtTime(p[bk].t)}` : '-';
-    return `<div class="trow td" data-id="${id}"><span>${c}-${n}</span><span>${now}</span><span>${cnt(p.ks)}</span><span>${cnt(p.st)}</span><span>${p.w | 0}</span><span>${fmtTime(p.t || 0)}</span><span>${best}</span><span>${p.n | 0}</span>
+    return `<div class="trow td" data-id="${id}"><span>${c}-${n}</span><span><button class="btn tnow" data-room="1">${now}</button></span><span>${cnt(p.ks)}</span><span>${cnt(p.st)}</span><span>${p.w | 0}</span><span>${fmtTime(p.t || 0)}</span><span>${best}</span><span>${p.n | 0}</span>
       <span class="tb"><button class="btn" data-act="pin">비밀번호 초기화</button><button class="btn warn" data-act="del">지우기</button></span></div>`;
   }).join('') || '<div class="trow"><span>아직 들어온 학생이 없어요</span></div>';
+  $('tList').querySelectorAll('button[data-room]').forEach((b) => b.addEventListener('click', () => openRoomPick(b.closest('.trow').dataset.id)));
   $('tList').querySelectorAll('button[data-act]').forEach((b) => b.addEventListener('click', async () => {
     const id = b.closest('.trow').dataset.id, act = b.dataset.act, key = act + id;
     if (tArm !== key) { tArm = key; b.textContent = '한 번 더'; setTimeout(() => { if (tArm === key) { tArm = null; drawTeacher(); } }, 3000); return; }
@@ -2499,6 +2666,55 @@ function drawTeacher() {
     try { if (act === 'pin') await Net.resetPin(id); else await Net.delStu(id); Sound.unlock(); } catch (e) { Sound.locked(); }
   }));
 }
+
+// 선생님: 학생 진도(이어 할 마을) 바꾸기 — 실수로 처음부터 한 학생 되살리기
+function openRoomPick(id) {
+  const p = tData.p[id] || {};
+  const [c, n] = id.split('_');
+  $('tRoomTxt').textContent = `${c}반 ${n}번 이어 할 마을`;
+  $('tRoomBtns').innerHTML = ROOMS.map((r, i) => `<button class="btn${(p.r | 0) === i ? ' on' : ''}" data-r="${i}">${i + 1}</button>`).join('');
+  $('tRoomBtns').querySelectorAll('button').forEach((b) => b.addEventListener('click', async () => {
+    const r = +b.dataset.r, ks = ((p.ks | 0) | ((1 << r) - 1)) >>> 0;
+    try { await Net.setRoom(id, r, ks, typeof p.t !== 'number'); Sound.unlock(); } catch (e) { Sound.locked(); }
+    $('tRoomPick').classList.add('hidden');
+  }));
+  $('tRoomPick').classList.remove('hidden');
+}
+$('btnTRoomX').addEventListener('click', () => { Sound.click(); $('tRoomPick').classList.add('hidden'); });
+// 선생님: 반 채팅 보기·끄기·지우기
+const tChat = { stops: [], msgs: {}, off: {} };
+const tClasses = () => [...new Set([...Object.keys(tData.u), ...Object.keys(tData.p)].map((id) => id.split('_')[0]))].sort((a, b) => a - b);
+function drawTChat() {
+  const all = Object.entries(tChat.msgs).flatMap(([cls, L]) => L.map((x) => ({ cls, ...x }))).sort((a, b) => (a.at || 0) - (b.at || 0)).slice(-80);
+  $('tChatList').innerHTML = all.map((x) => `<div class="tcm"><b>${escapeHTML(String(x.id).replace('_', '-'))}</b><span>${escapeHTML(String(x.t || ''))}</span><button class="btn x" data-c="${x.cls}" data-k="${x.key}">✕</button></div>`).join('') || '<div class="tcm"><span>-</span></div>';
+  $('tChatList').querySelectorAll('button[data-k]').forEach((b) => b.addEventListener('click', () => Net.chatDel(b.dataset.c, b.dataset.k).catch(() => Sound.locked())));
+  $('tChatList').scrollTop = $('tChatList').scrollHeight;
+  const off = tClasses().some((c) => tChat.off[c]);
+  $('btnTChatOff').textContent = off ? '🔒 꺼짐' : '💬 켜짐';
+}
+$('btnTChat').addEventListener('click', () => {
+  Sound.click();
+  tChat.stops.forEach((f) => f()); tChat.stops = []; tChat.msgs = {};
+  tClasses().forEach((cls) => {
+    tChat.stops.push(Net.chatWatch(cls, (L) => { tChat.msgs[cls] = L; drawTChat(); }));
+    tChat.stops.push(Net.watch('d5/off/' + cls, (v) => { tChat.off[cls] = v === true; drawTChat(); }));
+  });
+  $('tChatBox').classList.remove('hidden');
+  drawTChat();
+});
+$('btnTChatX').addEventListener('click', () => { Sound.click(); tChat.stops.forEach((f) => f()); tChat.stops = []; $('tChatBox').classList.add('hidden'); });
+$('btnTChatOff').addEventListener('click', async () => {
+  Sound.click();
+  const off = !tClasses().some((c) => tChat.off[c]);
+  try { await Promise.all(tClasses().map((c) => Net.chatOff(c, off))); } catch (e) { Sound.locked(); }
+});
+let tClrArm = false;
+$('btnTChatClr').addEventListener('click', async () => {
+  if (!tClrArm) { tClrArm = true; $('btnTChatClr').textContent = '한 번 더'; setTimeout(() => { tClrArm = false; $('btnTChatClr').textContent = '모두 지우기'; }, 3000); return; }
+  tClrArm = false; $('btnTChatClr').textContent = '모두 지우기';
+  try { await Promise.all(tClasses().map((c) => Net.chatClear(c))); Sound.unlock(); } catch (e) { Sound.locked(); }
+});
+
 // 선생님: 컷신만 처음부터 끝까지 이어 보기 (패스 = 다음 컷신)
 const SCENE_ORDER = ['opening', 't1', 't2', 't3', 't4', 'final', 'opening2', 't6', 't7', 't8', 't9', 'final2'];
 let tScenes = false;
@@ -2539,13 +2755,13 @@ if (ONLINE) {
   $('loginCard').classList.remove('hidden');
   $('btnTeacher').classList.remove('hidden');
   if (location.hash === '#teacher') setLoginMode(true);
-} else if (loadSave()) $('btnContinue').classList.remove('hidden');
+} else { if (loadSave()) $('btnContinue').classList.remove('hidden'); showRestore(); }
 requestAnimationFrame(loop);
 
 // 선생님 점검용: 주소 끝에 ?debug → 물건 자리 표시, 콘솔에서 __dbg 사용
 if (DEBUG) {
   window.__dbg = {
-    game, ROOMS, startRoom, renderView, frame, openCloset, showHint, escapeRoom, closePop, chooseAnswer, newGame, startIntro, endIntro, openQuiz,
+    game, ROOMS, startRoom, renderView, frame, openCloset, showHint, escapeRoom, closePop, chooseAnswer, newGame, startIntro, endIntro, openQuiz, chat, drawChat, drawTeacher, tData, openRoomPick, drawTChat, tChat, ME,
     setLook(h, c, k) { if (!avatar) return; avatar.player.setHat(h); avatar.player.setCape(c); if (k) avatar.react(k); },
     get quiz() { return quiz; }, get popKind() { return popKind; },
     showQ(vi, qi, boss) { const q = QUESTIONS[qi]; const order = q.choices.map((_, i) => i); quiz = { q, order, answered: false, hint: false, boss: !!boss, itemId: boss ? null : 'q1' }; openPop(boss ? 'quiz boss' : 'quiz', boss ? '졸음 대마왕' : `쪽지 1 · ${q.type}`, quizHTML(q, order), () => { quiz = null; }); if (boss) bossHearts(); fillQuiz(); return QUESTIONS.length; },

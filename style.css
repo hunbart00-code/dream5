@@ -154,7 +154,7 @@ body[data-screen="play"] #bg, body[data-screen="popup"] #bg { background-image: 
 #topTime { left: 560px; top: 12px; width: 160px; height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 26px; }
 #topTime .clock { font-size: 20px; }
 #timeTxt { white-space: nowrap; font-variant-numeric: tabular-nums; }
-#topStats { left: 820px; top: 12px; width: 320px; height: 48px; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 0 10px; }
+#topStats { left: 756px; top: 12px; width: 320px; height: 48px; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 0 10px; }
 #keySlots { display: flex; gap: 3px; }
 .keyslot { width: 25px; height: 25px; color: #d6cfe6; display: block; }
 .keyslot svg { width: 25px; height: 25px; display: block; }
@@ -163,7 +163,7 @@ body[data-screen="play"] #bg, body[data-screen="popup"] #bg { background-image: 
 .stat.star { color: #e8a400; }
 .stat.bad { color: var(--red); }
 .stat b { font-weight: normal; }
-#topBtns { left: 1152px; top: 12px; width: 112px; height: 48px; gap: 16px; }
+#topBtns { left: 1088px; top: 12px; width: 176px; height: 48px; gap: 16px; }
 
 #room {
   left: 16px; top: 72px; width: 1024px; height: 576px;
@@ -464,7 +464,8 @@ button.slot.sel { border-color: #a77bff; background: #f4eeff; box-shadow: 0 3px 
 #tHead { left: 24px; top: 16px; width: 1152px; height: 56px; display: flex; align-items: center; justify-content: space-between; }
 #tTitle { font-size: 30px; color: var(--purple); white-space: nowrap; }
 #btnTOut { width: 120px; height: 50px; font-size: 21px; }
-#btnTScenes { width: 150px; height: 50px; font-size: 21px; margin-left: auto; margin-right: 12px; }
+#btnTChat { width: 130px; height: 50px; font-size: 21px; margin-left: auto; margin-right: 12px; }
+#btnTScenes { width: 150px; height: 50px; font-size: 21px; margin-right: 12px; }
 #tCols { left: 24px; top: 84px; }
 #tList { left: 24px; top: 128px; width: 1152px; height: 528px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
 .trow { width: 1152px; height: 46px; display: grid; grid-template-columns: 90px 110px 80px 80px 80px 120px 200px 80px 1fr; align-items: center; font-size: 20px; flex: 0 0 auto; border-radius: 12px; padding: 0 8px; }
@@ -894,3 +895,59 @@ svg.flag { display: inline-block; vertical-align: middle; border-radius: 3px; ov
 #quizQ.hasspk { padding-right: 70px; }
 .spk.qspk { right: 16px; top: 50%; margin-top: -20px; }
 .btn.choice .spk.cspk { right: 8px; top: 50%; margin-top: -18px; width: 36px; height: 36px; font-size: 19px; }
+
+/* 숨은 보물 */
+.treasure { position: absolute; padding: 0; border: none; background: none; cursor: pointer; z-index: 3; animation: twinkle 6s ease-in-out infinite; }
+.treasure img { display: block; width: 100%; height: auto; filter: drop-shadow(0 3px 3px rgba(60, 30, 80, 0.35)); pointer-events: none; }
+@keyframes twinkle { 0%, 88%, 100% { filter: none; transform: none; } 92% { filter: brightness(1.5) drop-shadow(0 0 6px #fff7b0); transform: scale(1.08) rotate(-4deg); } 96% { filter: brightness(1.2); transform: scale(1.02); } }
+.treasure.fly { animation: tfly 1.2s ease-out forwards; opacity: 1 !important; z-index: 9; pointer-events: none; }
+@keyframes tfly { 0% { transform: scale(1); } 35% { transform: scale(2.6) translateY(-30%); filter: drop-shadow(0 0 14px #fff6a8); } 100% { transform: scale(0.4) translateY(-200%); opacity: 0; } }
+
+/* ---------- 반 채팅 ---------- */
+#btnChat { position: relative; }
+#chatDot { position: absolute; right: 4px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: #ff4d6d; box-shadow: 0 0 0 2px #fff; }
+#chatBox { left: 816px; top: 72px; width: 448px; height: 576px; z-index: 30; background: rgba(255, 255, 255, 0.98); }
+#chatBox > * { position: absolute; }
+#chatHead { left: 16px; top: 12px; width: 416px; height: 44px; display: flex; align-items: center; justify-content: space-between; font-size: 24px; color: var(--purple); white-space: nowrap; }
+#chatList { left: 16px; top: 64px; width: 416px; height: 340px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px 2px; }
+.cm { display: flex; align-items: flex-start; gap: 8px; max-width: 400px; flex: 0 0 auto; }
+.cm b { font-weight: normal; font-size: 15px; color: var(--ink2); white-space: nowrap; padding-top: 7px; }
+.cm span { font-size: 19px; line-height: 1.3; background: #f1ecff; border-radius: 14px; padding: 6px 12px; word-break: break-all; max-width: 340px; }
+.cm.me { align-self: flex-end; flex-direction: row-reverse; }
+.cm.me span { background: #ffe0ef; }
+.cm.none { align-self: center; font-size: 40px; opacity: 0.25; margin-top: 120px; }
+#chatBrag { left: 16px; top: 412px; width: 416px; height: 88px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#chatBrag .brag { height: 40px; font-size: 15px; border-radius: 12px; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#chatIn { left: 16px; top: 512px; width: 416px; height: 48px; display: flex; gap: 8px; }
+#chatTxt { flex: 1; min-width: 0; height: 48px; border-radius: 14px; border: 3px solid #e3d8ff; background: #fbf9ff; font-family: inherit; font-size: 20px; padding: 0 12px; color: var(--ink); outline: none; }
+#chatTxt:focus { border-color: #a77bff; background: #fff; }
+#btnChatSend { width: 96px; height: 48px; font-size: 19px; border-radius: 14px; }
+#btnChatSend.shake { animation: shake 0.4s; }
+#btnChatSend:disabled, #chatTxt:disabled { opacity: 0.5; }
+/* ---------- 처음부터 확인 · 지난 기록 ---------- */
+#newCard { left: 390px; top: 396px; width: 500px; height: 190px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: rgba(255, 255, 255, 0.94); }
+#newCard > * { position: static; }
+#newTxt { font-size: 26px; white-space: nowrap; color: var(--ink); }
+#newCard .btns { width: 470px; height: 84px; }
+#btnRestore { left: 470px; top: 520px; width: 340px; height: 52px; font-size: 21px; white-space: nowrap; }
+.ebox.wide { grid-column: span 2; }
+/* ---------- 선생님: 채팅 · 진도 바꾸기 ---------- */
+.trow .tnow { margin: 0 auto; height: 34px; padding: 0 10px; font-size: 18px; border-radius: 10px; }
+#tChatBox { left: 600px; top: 96px; width: 620px; height: 580px; z-index: 5; background: rgba(255, 255, 255, 0.99); }
+#tChatBox > * { position: absolute; }
+#tChatHead { left: 16px; top: 12px; width: 588px; height: 50px; display: flex; align-items: center; gap: 10px; font-size: 24px; color: var(--purple); white-space: nowrap; }
+#tChatHead span { margin-right: auto; }
+#tChatHead .btn:not(.x) { height: 44px; padding: 0 14px; font-size: 18px; border-radius: 12px; }
+#tChatHead .btn.warn { color: var(--red); }
+#tChatList { left: 16px; top: 72px; width: 588px; height: 492px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.tcm { display: flex; align-items: center; gap: 10px; min-height: 40px; flex: 0 0 auto; background: #f8f5ff; border-radius: 10px; padding: 4px 8px; }
+.tcm b { font-weight: normal; font-size: 16px; color: var(--ink2); white-space: nowrap; width: 52px; }
+.tcm span { flex: 1; font-size: 18px; word-break: break-all; }
+.tcm .btn.x { width: 32px; height: 32px; font-size: 14px; border-radius: 9px; }
+#tRoomPick { left: 390px; top: 220px; width: 500px; height: 280px; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: rgba(255, 255, 255, 0.99); }
+#tRoomPick > * { position: static; }
+#tRoomTxt { font-size: 24px; white-space: nowrap; color: var(--purple); }
+#tRoomBtns { display: grid; grid-template-columns: repeat(5, 72px); gap: 10px; }
+#tRoomBtns .btn { width: 72px; height: 48px; font-size: 22px; border-radius: 12px; }
+#tRoomBtns .btn.on { background: #ffe0ef; }
+#btnTRoomX { width: 120px; height: 44px; font-size: 19px; }

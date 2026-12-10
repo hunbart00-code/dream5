@@ -126,5 +126,25 @@ export const Net = (() => {
     if (!k) return null;
     try { return (await k.d.get(R('d5/p'))).val() || {}; } catch (e) { return null; }
   }
-  return { connect, stuLogin, stuOut, teacherState, teacherSet, teacherLogin, teacherOut, watch, resetPin, delStu, push, all };
+  // ---- 반 채팅 (자랑하기) ----
+  function chatWatch(cls, cb) {
+    let un = null, stop = false;
+    connect().then((k) => {
+      if (!k || stop) return;
+      const q = k.d.query(R('d5/m/' + cls), k.d.orderByChild('at'), k.d.limitToLast(40));
+      un = k.d.onValue(q, (s) => { const out = []; s.forEach((ch) => { out.push({ key: ch.key, ...ch.val() }); }); cb(out); }, (e) => console.warn(e));
+    });
+    return () => { stop = true; if (un) un(); };
+  }
+  async function chatSend(cls, id, t) {
+    const k = await connect();
+    if (!k) return false;
+    try { await k.d.push(R('d5/m/' + cls), { id, t, at: k.d.serverTimestamp() }); return true; } catch (e) { console.warn(e); return false; }
+  }
+  async function chatOff(cls, off) { await c.d.set(R('d5/off/' + cls), !!off); }
+  async function chatClear(cls) { await c.d.remove(R('d5/m/' + cls)); }
+  async function chatDel(cls, key) { await c.d.remove(R('d5/m/' + cls + '/' + key)); }
+  // 선생님: 학생 진도 바꾸기 (실수로 처음부터 한 학생 되살리기)
+  async function setRoom(id, r, ks, needT) { const up = {}; up['d5/p/' + id + '/r'] = r; up['d5/p/' + id + '/ks'] = ks; if (needT) up['d5/p/' + id + '/t'] = 0; await c.d.update(R(''), up); }
+  return { connect, stuLogin, stuOut, teacherState, teacherSet, teacherLogin, teacherOut, watch, resetPin, delStu, push, all, chatWatch, chatSend, chatOff, chatClear, chatDel, setRoom };
 })();
