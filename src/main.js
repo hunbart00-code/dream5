@@ -3,13 +3,13 @@
 //  방 그림 조사 · 가방 · 아이템 쓰기 · 퀴즈 자물쇠 · 순서 퍼즐
 //  요정 힌트 · 꾸미기 · 오프닝 · 엔딩 · 저장
 // =============================================================
-import { ROOMS, JOKE_TOTAL } from './rooms.js?v=23';
-import { TREASURES, TREASURE_PER, TREASURE_ON } from './treasures.js?v=23';
-import { QUESTIONS, QUIZ_SETTINGS } from './questions.js?v=23';
-import { HATS, CAPES } from './costume.js?v=23';
-import { Avatar } from './avatar.js?v=23';
-import { Sound, Music } from './sound.js?v=23';
-import { Net, ONLINE } from './net.js?v=23';
+import { ROOMS, JOKE_TOTAL } from './rooms.js?v=24';
+import { TREASURES, TREASURE_PER, TREASURE_ON } from './treasures.js?v=24';
+import { QUESTIONS, QUIZ_SETTINGS } from './questions.js?v=24';
+import { HATS, CAPES } from './costume.js?v=24';
+import { Avatar } from './avatar.js?v=24';
+import { Sound, Music } from './sound.js?v=24';
+import { Net, ONLINE } from './net.js?v=24';
 const MUSIC_KEYS = ['title', 'v1', 'v2', 'v3', 'v4', 'v5', 'boss', 'ending'];
 
 const $ = (id) => document.getElementById(id);
@@ -793,7 +793,7 @@ function openPop(kind, title, html, onClose) {
   $('popTitle').textContent = title;
   $('popDots').innerHTML = '';
   $('popBody').innerHTML = html;
-  $('popX').classList.toggle('hidden', kind === 'clear');
+  $('popX').classList.toggle('hidden', kind === 'clear' || kind === 'rank');
   const pic = $('popPic');
   const who = kind.includes('boss') ? 'boss' : kind.startsWith('quiz') ? 'naru' : '';
   pic.classList.toggle('hidden', !who);
@@ -2113,14 +2113,13 @@ function escapeRoom() {
       ${seal(1, '🎯', '안 틀리기', dw ? `${dw}개 틀림` : '완벽!')}
       ${seal(2, '★', '황금 별', got[2] ? '찾음' : '못 찾음')}
     </div>
-    <div class="row-center ranks hidden"></div>
     ${unlock ? `<div class="tile clear-reward"><span class="ti">${unlock.icon}</span><span>새 모자 · ${unlock.name}</span></div>` : ''}
     <div class="btns"><button id="btnNext" class="btn big">${last ? '꿈에서 깨기' : '다음 마을로 ▶'}</button></div>`);
   game.stampRun = (game.stampRun | 0) + got.filter(Boolean).length;
   // 탈출 화면에서 창을 닫아도 다음 마을부터 이어 하도록
   if (!last) { const k = game.room; game.room = k + 1; saveLocal(); game.room = k; }
   chat.brags = [`🚪 ${vi + 1}마을 탈출! ⏱ ${fmtTime(dt)}`];
-  if (ME.id) { classOrder(vi); pushNow(false).then(() => villageRanks(vi, dt, dw, jk)); }
+  const rankP = ME.id ? (classOrder(vi), pushNow(false).then(() => Net.all()).catch(() => null)) : null;
   document.querySelectorAll('.seal').forEach((el, i) => setTimeout(() => {
     if (popKind !== 'clear') return;
     el.classList.add('stamped');
@@ -2128,6 +2127,10 @@ function escapeRoom() {
   }, 700 + i * 450));
   $('btnNext').addEventListener('click', () => {
     Sound.click();
+    if (rankP) showRanks(vi, dt, dw, jk, rankP, last, goOn);
+    else goOn();
+  });
+  function goOn() {
     game.state = 'transition';
     const next = game.room + 1;
     if (!last) { game.room = next; game.rs = freshRoomState(); save(); }
@@ -2136,7 +2139,7 @@ function escapeRoom() {
       else if (next >= ROOMS.length) showSoon();
       else playScenes('t' + next, () => startRoom(next));
     });
-  });
+  }
 }
 
 // 같은 반에서 이 마을을 이미 넘은 친구 수 + 1 (끝까지 깬 친구도 넘은 것으로 셈)
@@ -2152,32 +2155,41 @@ async function classOrder(vi) {
   if (n === 1) { Sound.star(); const [x, y] = centerOf(el); sparkle(x, y, 30, ['#ffd84a', '#ffffff'], 240); }
 }
 
-// 마을마다 우리 반 랭킹 세 가지: 빠른 탈출 · 안 틀리기 · 보물 찾기
-async function villageRanks(vi, dt, dw, jk) {
+// 마을마다 우리 반 랭킹: 탈출 화면 → [랭킹 창] → 다음 마을 컷신
+function showRanks(vi, dt, dw, jk, rankP, last, goOn) {
   const id = ME.id, cls = id.split('_')[0], key = 'v' + vi;
-  const all = await Net.all().catch(() => null);
-  if (!all || popKind !== 'clear' || ME.id !== id || !ME.vOK) return;
-  const rows = Object.entries(all).filter(([k, v]) => k !== id && k.split('_')[0] === cls && v && v.v && v.v[key]).map(([k, v]) => ({ id: k, ...v.v[key] }));
-  const me = ME.v[key] || { t: Math.round(dt), w: dw, j: jk };
-  rows.push({ id, ...me });
-  const no = (k) => `${k.split('_')[1]}번`;
   const cats = [
     { icon: '⚡', label: '빠른 탈출', sort: (a, b) => a.t - b.t || a.w - b.w, val: (r) => fmtTime(r.t) },
-    { icon: '🎯', label: '안 틀리기', sort: (a, b) => a.w - b.w || a.t - b.t, val: (r) => `${r.w}개 틀림` },
+    { icon: '🎯', label: '안 틀리기', sort: (a, b) => a.w - b.w || a.t - b.t, val: (r) => `${r.w}개` },
     { icon: '💎', label: '보물 찾기', sort: (a, b) => b.j - a.j || a.t - b.t, val: (r) => `${r.j}개` },
   ].filter((c) => TREASURE_ON || c.icon !== '💎');
-  const el = document.querySelector('.ranks');
-  if (!el) return;
-  el.innerHTML = cats.map((c) => {
-    const L = rows.slice().sort(c.sort), k = L.findIndex((r) => r.id === id), top = L[0];
-    if (k === 0 && L.length > 1) chat.brags.unshift(`🥇 ${vi + 1}마을 ${c.icon}${c.label} 1등!`);
-    return `<div class="tile rk${k === 0 ? ' first' : ''}"><span class="rkh">${c.icon} ${c.label}</span><b class="rkn">${k === 0 ? '🥇 1등' : `${k + 1}등`}<small> / ${L.length}명</small></b><span class="rkt">${k === 0 ? c.val(me) : `1등 ${no(top.id)} · ${c.val(top)}`}</span></div>`;
-  }).join('');
-  el.classList.remove('hidden');
-  document.querySelector('#popBody').classList.add('ranked');
-  if (el.querySelector('.first')) { Sound.star(); }
+  const col = (c, body) => `<div class="rcol">${'<div class="rch">' + c.icon + ' ' + c.label + '</div>'}${body}</div>`;
+  openPop('rank', `🏆 ${vi + 1}마을 우리 반 랭킹`, `
+    <div class="rcols n${cats.length}">${cats.map((c) => col(c, '<div class="rr wait">⋯</div>')).join('')}</div>
+    <div class="btns"><button id="btnRankGo" class="btn big">${last ? '꿈에서 깨기' : '다음 마을로 ▶'}</button></div>`);
+  let gone = false;
+  $('btnRankGo').addEventListener('click', () => { if (gone) return; gone = true; Sound.click(); goOn(); });
+  const medal = ['🥇', '🥈', '🥉'];
+  const fill = (all) => {
+    if (gone || popKind !== 'rank' || ME.id !== id) return;
+    const rows = Object.entries(all || {}).filter(([k, v]) => k !== id && k.split('_')[0] === cls && v && v.v && v.v[key]).map(([k, v]) => ({ id: k, ...v.v[key] }));
+    const me = ME.v[key] || { t: Math.round(dt), w: dw, j: jk };
+    rows.push({ id, ...me });
+    const row = (r, k) => `<div class="rr${r.id === id ? ' me' : ''}"><span class="rn">${medal[k] || k + 1}</span><span class="rw">${r.id === id ? '나' : r.id.split('_')[1] + '번'}</span><span class="rv">${r._v}</span></div>`;
+    const cols = $('popBody').querySelectorAll('.rcol');
+    cats.forEach((c, ci) => {
+      const L = rows.slice().sort(c.sort).map((r) => ({ ...r, _v: c.val(r) }));
+      const k = L.findIndex((r) => r.id === id);
+      if (k === 0 && L.length > 1) chat.brags.unshift(`🥇 ${vi + 1}마을 ${c.icon}${c.label} 1등!`);
+      let h = L.slice(0, 5).map(row).join('');
+      if (k >= 5) h += `<div class="rr gap">⋮</div>` + row(L[k], k);
+      cols[ci].innerHTML = '<div class="rch">' + c.icon + ' ' + c.label + '</div>' + h;
+      cols[ci].classList.toggle('first', k === 0);
+    });
+    if (rows.length && cats.some((c) => rows.slice().sort(c.sort)[0].id === id)) { Sound.star(); const el = $('popBody').querySelector('.rcol.first'); if (el) { const [x, y] = centerOf(el); sparkle(x, y, 24, ['#ffd84a', '#ffffff'], 220); } }
+  };
+  Promise.race([rankP, new Promise((r) => setTimeout(() => r(null), 6000))]).then(fill, () => fill(null));
 }
-
 
 /* ---------- 반 채팅 (자랑하기) — 같은 반끼리만, 선생님이 끄고 지울 수 있음 ---------- */
 const BAD = /(시발|씨발|씨빨|ㅅㅂ|ㅆㅂ|ㅅ1ㅂ|시바|씨바|병신|븅신|ㅂㅅ|개새|새끼|ㅅㄲ|지랄|ㅈㄹ|존나|졸라|ㅈㄴ|닥쳐|꺼져|미친|ㅁㅊ|죽어|뒤져|엿\s?먹|느금|니애미|애미|애비|fuck|shit|bitch)/gi;

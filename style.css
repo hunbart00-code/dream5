@@ -951,3 +951,17 @@ svg.flag { display: inline-block; vertical-align: middle; border-radius: 3px; ov
 #tRoomBtns .btn { width: 72px; height: 48px; font-size: 22px; border-radius: 12px; }
 #tRoomBtns .btn.on { background: #ffe0ef; }
 #btnTRoomX { width: 120px; height: 44px; font-size: 19px; }
+/* ---------- 마을 랭킹 창 ---------- */
+.rcols { left: 0; top: 4px; width: 712px; height: 330px; display: flex; justify-content: center; gap: 16px; }
+.rcol { width: 220px; height: 330px; display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 10px 12px; border-radius: 20px; background: #f8f5ff; border: 3px solid #e7dcff; }
+.rcols.n2 .rcol { width: 300px; }
+.rcol.first { border-color: #ffcf5a; background: linear-gradient(180deg, #fffbe8, #fff1c2); animation: stampin 0.38s ease-out; }
+.rch { height: 38px; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; font-size: 22px; color: var(--purple); white-space: nowrap; }
+.rr { height: 36px; flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-radius: 12px; font-size: 19px; white-space: nowrap; }
+.rr .rn { width: 30px; text-align: center; color: var(--ink2); }
+.rr .rw { flex: 1; color: var(--ink); }
+.rr .rv { color: var(--pinkD); font-variant-numeric: tabular-nums; }
+.rr.me { background: #ffe0ef; box-shadow: 0 0 0 2px #ff9ccb inset; }
+.rr.me .rw { color: var(--pinkD); }
+.rr.gap { height: 18px; justify-content: center; color: var(--ink2); font-size: 16px; }
+.rr.wait { justify-content: center; color: var(--ink2); font-size: 28px; height: 200px; }
