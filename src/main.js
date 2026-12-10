@@ -3,13 +3,13 @@
 //  방 그림 조사 · 가방 · 아이템 쓰기 · 퀴즈 자물쇠 · 순서 퍼즐
 //  요정 힌트 · 꾸미기 · 오프닝 · 엔딩 · 저장
 // =============================================================
-import { ROOMS, JOKE_TOTAL } from './rooms.js?v=24';
-import { TREASURES, TREASURE_PER, TREASURE_ON } from './treasures.js?v=24';
-import { QUESTIONS, QUIZ_SETTINGS } from './questions.js?v=24';
-import { HATS, CAPES } from './costume.js?v=24';
-import { Avatar } from './avatar.js?v=24';
-import { Sound, Music } from './sound.js?v=24';
-import { Net, ONLINE } from './net.js?v=24';
+import { ROOMS, JOKE_TOTAL } from './rooms.js?v=25';
+import { TREASURES, TREASURE_PER, TREASURE_ON } from './treasures.js?v=25';
+import { QUESTIONS, QUIZ_SETTINGS } from './questions.js?v=25';
+import { HATS, CAPES } from './costume.js?v=25';
+import { Avatar } from './avatar.js?v=25';
+import { Sound, Music } from './sound.js?v=25';
+import { Net, ONLINE } from './net.js?v=25';
 const MUSIC_KEYS = ['title', 'v1', 'v2', 'v3', 'v4', 'v5', 'boss', 'ending'];
 
 const $ = (id) => document.getElementById(id);
@@ -2620,6 +2620,10 @@ $('btnLogin').addEventListener('click', async () => {
     return lBad(r.err === 'net' ? '인터넷 연결을 확인해 주세요' : '비밀번호가 달라요');
   }
   fails = 0;
+  loggedIn(r);
+});
+function loggedIn(r) {
+  const [cls, no] = r.id.split('_');
   ME.id = r.id; ME.p = r.p || null; ME.n = (r.p && r.p.n) | 0; ME.best = {}; BKEYS.forEach((k) => { if (r.p && r.p[k]) ME.best[k] = r.p[k]; }); ME.v = Object.assign({}, (r.p && r.p.v) || {}); ME.bk = (r.p && r.p.bk) || null;
   Sound.unlock();
   $('whoTxt').textContent = `${cls}반 ${no}번`;
@@ -2631,7 +2635,7 @@ $('btnLogin').addEventListener('click', async () => {
   $('btnContinue').classList.toggle('hidden', !(p && (p.r > 0 || p.ks > 0 || p.t > 0) || loadSave()));
   showRestore();
   chatStart();
-});
+}
 $('btnOut').addEventListener('click', () => {
   Sound.click();
   Net.stuOut();
@@ -2770,10 +2774,51 @@ if (ONLINE) {
 } else { if (loadSave()) $('btnContinue').classList.remove('hidden'); showRestore(); }
 requestAnimationFrame(loop);
 
+/* ---------- 새 버전이 올라오면 저절로 새로고침 (하던 곳 저장 → 다시 들어가서 이어 하기) ---------- */
+const APP_V = 25;
+let updWant = 0;
+async function checkUpdate() {
+  if (DEBUG && !/updtest/.test(location.search)) return;
+  try {
+    const j = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.json());
+    if ((j.v | 0) > APP_V) updWant = j.v | 0;
+  } catch (e) { /* 무시 */ }
+}
+function tryUpdate() {
+  if (!updWant || !['title', 'play', 'ending'].includes(game.state)) return;
+  if (game.state === 'title' && !$('newCard').classList.contains('hidden')) return;
+  let g = null;
+  try { g = JSON.parse(sessionStorage.getItem('d5-upd') || 'null'); } catch (e) { g = null; }
+  if (g && g.v === updWant && Date.now() - g.at < 300000) return; // 같은 버전으로 계속 새로고침되는 것 막기
+  try {
+    sessionStorage.setItem('d5-upd', JSON.stringify({ v: updWant, at: Date.now() }));
+    if (ME.id) sessionStorage.setItem('d5-re', JSON.stringify({ id: ME.id, cont: game.state === 'play' }));
+  } catch (e) { /* 무시 */ }
+  if (game.state === 'play') saveLocal();
+  if (ME.id) pushNow(false);
+  const q = new URLSearchParams(location.search); q.set('u', String(updWant));
+  setTimeout(() => location.replace(location.pathname + '?' + q.toString() + location.hash), 400);
+  updWant = 0;
+}
+setInterval(checkUpdate, 60000);
+setInterval(tryUpdate, 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
+setTimeout(checkUpdate, 5000);
+async function autoResume() {
+  let re = null;
+  try { re = JSON.parse(sessionStorage.getItem('d5-re') || 'null'); sessionStorage.removeItem('d5-re'); } catch (e) { re = null; }
+  if (!re || !ONLINE) return;
+  const r = await Net.resume();
+  if (!r.ok || r.id !== re.id || ME.id) return;
+  loggedIn(r);
+  if (re.cont && game.state === 'title' && !$('btnContinue').classList.contains('hidden')) $('btnContinue').click();
+}
+autoResume();
+
 // 선생님 점검용: 주소 끝에 ?debug → 물건 자리 표시, 콘솔에서 __dbg 사용
 if (DEBUG) {
   window.__dbg = {
-    game, ROOMS, startRoom, renderView, frame, openCloset, showHint, escapeRoom, closePop, chooseAnswer, newGame, startIntro, endIntro, openQuiz, chat, drawChat, drawTeacher, tData, openRoomPick, drawTChat, tChat, ME,
+    game, ROOMS, startRoom, renderView, frame, openCloset, showHint, escapeRoom, closePop, chooseAnswer, newGame, startIntro, endIntro, openQuiz, checkUpdate, chat, drawChat, drawTeacher, tData, openRoomPick, drawTChat, tChat, ME,
     setLook(h, c, k) { if (!avatar) return; avatar.player.setHat(h); avatar.player.setCape(c); if (k) avatar.react(k); },
     get quiz() { return quiz; }, get popKind() { return popKind; },
     showQ(vi, qi, boss) { const q = QUESTIONS[qi]; const order = q.choices.map((_, i) => i); quiz = { q, order, answered: false, hint: false, boss: !!boss, itemId: boss ? null : 'q1' }; openPop(boss ? 'quiz boss' : 'quiz', boss ? '졸음 대마왕' : `쪽지 1 · ${q.type}`, quizHTML(q, order), () => { quiz = null; }); if (boss) bossHearts(); fillQuiz(); return QUESTIONS.length; },

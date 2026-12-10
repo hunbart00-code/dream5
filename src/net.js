@@ -60,6 +60,17 @@ export const Net = (() => {
       return { ok: true, id, p, isNew: !ex };
     } catch (e) { console.warn(e); return { err: 'net' }; }
   }
+  // 새 버전으로 새로고침한 뒤 같은 학생으로 다시 들어가기 (이 브라우저의 지난 접속 그대로)
+  async function resume() {
+    const k = await connect();
+    if (!k) return { err: 'net' };
+    try {
+      const s = (await k.d.get(R('d5/c/' + k.uid))).val();
+      if (!s || !s.id) return { err: 'none' };
+      const p = (await k.d.get(R('d5/p/' + s.id))).val();
+      return { ok: true, id: s.id, p };
+    } catch (e) { return { err: 'net' }; }
+  }
   async function stuOut() { if (c) try { await c.d.remove(R('d5/c/' + c.uid)); } catch (e) { /* 무시 */ } }
 
   async function teacherState() {
@@ -146,5 +157,5 @@ export const Net = (() => {
   async function chatDel(cls, key) { await c.d.remove(R('d5/m/' + cls + '/' + key)); }
   // 선생님: 학생 진도 바꾸기 (실수로 처음부터 한 학생 되살리기)
   async function setRoom(id, r, ks, needT) { const up = {}; up['d5/p/' + id + '/r'] = r; up['d5/p/' + id + '/ks'] = ks; if (needT) up['d5/p/' + id + '/t'] = 0; await c.d.update(R(''), up); }
-  return { connect, stuLogin, stuOut, teacherState, teacherSet, teacherLogin, teacherOut, watch, resetPin, delStu, push, all, chatWatch, chatSend, chatOff, chatClear, chatDel, setRoom };
+  return { connect, stuLogin, stuOut, teacherState, teacherSet, teacherLogin, teacherOut, watch, resetPin, delStu, push, all, resume, chatWatch, chatSend, chatOff, chatClear, chatDel, setRoom };
 })();
