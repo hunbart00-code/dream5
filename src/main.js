@@ -10,6 +10,7 @@ import { HATS, CAPES } from './costume.js?v=27';
 import { Avatar } from './avatar.js?v=27';
 import { Sound, Music } from './sound.js?v=27';
 import { Net, ONLINE } from './net.js?v=27';
+const MATE=(()=>{try{if(window.parent!==window&&parent.location.origin===location.origin&&parent.MATE_BRIDGE&&parent.MATE_BRIDGE.who())return parent.MATE_BRIDGE;}catch(e){}return null;})();
 const MUSIC_KEYS = ['title', 'v1', 'v2', 'v3', 'v4', 'v5', 'boss', 'ending'];
 
 const $ = (id) => document.getElementById(id);
@@ -2620,6 +2621,7 @@ $('btnLogin').addEventListener('click', async () => {
     return lBad(r.err === 'net' ? '인터넷 연결을 확인해 주세요' : '비밀번호가 달라요');
   }
   fails = 0;
+  if (mateLink && r.id === mateLink.cls + '_' + mateLink.no) { MATE.setKey('dream5', pin); mateLink = null; }
   loggedIn(r);
 });
 function loggedIn(r) {
@@ -2779,11 +2781,12 @@ if (ONLINE) {
   $('loginCard').classList.remove('hidden');
   $('btnTeacher').classList.remove('hidden');
   if (location.hash === '#teacher') setLoginMode(true);
+  else if (MATE) mateAuto();
 } else { if (loadSave()) $('btnContinue').classList.remove('hidden'); showRestore(); }
 requestAnimationFrame(loop);
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침 (하던 곳 저장 → 다시 들어가서 이어 하기) ---------- */
-const APP_V = 27;
+const APP_V = 28;
 let updWant = 0, rlWant = false, rlBase = null;
 // 선생님 화면 「모두 새로고침」: d5/rl 값이 바뀌면 새로고침 (처음 받은 값은 기준으로만 씀)
 if (ONLINE) Net.watch('d5/rl', (v) => { const n = typeof v === 'number' ? v : 0; if (rlBase === null) { rlBase = n; return; } if (n > rlBase) { rlBase = n; rlWant = true; } });
@@ -2827,6 +2830,18 @@ async function autoResume() {
   if (re.cont && game.state === 'title' && !$('btnContinue').classList.contains('hidden')) $('btnContinue').click();
 }
 autoResume();
+/* 메이트 통행증(12/15): 메이트 오락실에서 열면 메이트 로그인으로 바로 들어감. 이미 계정이 있으면 처음 한 번만 원래 비밀번호 */
+var mateLink = null;
+async function mateAuto() {
+  const w = MATE.who(); if (!w) return;
+  $('btnTeacher').classList.add('hidden'); $('btnOut').classList.add('hidden');
+  let key = MATE.key('dream5'); if (!key) { key = MATE.newKey(); await MATE.setKey('dream5', key); }
+  lBusy(true); const r = await Net.stuLogin(w.cls, w.no, key); lBusy(false);
+  if (ME.id) return;
+  if (r.ok) { fails = 0; loggedIn(r); return; }
+  $('inCls').value = w.cls; $('inNo').value = w.no; $('inCls').disabled = $('inNo').disabled = true;
+  if (r.err === 'pin') { mateLink = w; $('inPin').focus(); } else lMsg('인터넷 연결을 확인해 주세요');
+}
 
 // 선생님 점검용: 주소 끝에 ?debug → 물건 자리 표시, 콘솔에서 __dbg 사용
 if (DEBUG) {
