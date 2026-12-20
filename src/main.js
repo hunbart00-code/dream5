@@ -9,7 +9,7 @@ import { QUESTIONS, QUIZ_SETTINGS } from './questions.js?v=27';
 import { HATS, CAPES } from './costume.js?v=27';
 import { Avatar } from './avatar.js?v=27';
 import { Sound, Music } from './sound.js?v=27';
-import { Net, ONLINE, BAN, D5 } from './net.js?v=37';
+import { Net, ONLINE, BAN, D5 } from './net.js?v=39';
 const MATE=(()=>{try{if(window.parent!==window&&parent.location.origin===location.origin&&parent.MATE_BRIDGE&&parent.MATE_BRIDGE.who())return parent.MATE_BRIDGE;}catch(e){}return null;})();
 var MATE_T=(()=>{try{const B=window.parent!==window&&parent.location.origin===location.origin&&parent.MATE_BRIDGE;if(B&&B.teacher&&B.teacher())return B;}catch(e){}return null;})();   // 12/20 메이트 선생님: 선생님 로그인으로 바로, 처음 한 번 넣은 비밀번호는 이 컴퓨터의 메이트가 기억
 const MUSIC_KEYS = ['title', 'v1', 'v2', 'v3', 'v4', 'v5', 'boss', 'ending'];
@@ -2224,6 +2224,7 @@ function bragList() {
 }
 function drawChat() {
   const mine = ME.id;
+  chat.msgs = chat.msgs.filter((x) => Date.now() - (x.at || 0) < 3 * 3600e3);   // 12/20 3시간 지난 말은 안 보임
   const newest = chat.msgs.reduce((m, x) => Math.max(m, x.at || 0), 0);
   if (chat.open) chat.seenAt = newest;
   const unread = chat.msgs.some((x) => x.id !== mine && (x.at || 0) > chat.seenAt);
@@ -2820,7 +2821,7 @@ if (ONLINE) {
 requestAnimationFrame(loop);
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침 (하던 곳 저장 → 다시 들어가서 이어 하기) ---------- */
-const APP_V = 38;
+const APP_V = 39;
 let updWant = 0, rlWant = false, rlBase = null;
 // 선생님 화면 「모두 새로고침」: d5/rl 값이 바뀌면 새로고침 (처음 받은 값은 기준으로만 씀)
 if (ONLINE) Net.watch(D5 + '/rl', (v) => { const n = typeof v === 'number' ? v : 0; if (rlBase === null) { rlBase = n; return; } if (n > rlBase) { rlBase = n; rlWant = true; } });

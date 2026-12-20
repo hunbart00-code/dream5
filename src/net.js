@@ -181,8 +181,10 @@ export const Net = (() => {
     let un = null, stop = false;
     connect().then((k) => {
       if (!k || stop) return;
-      const q = k.d.query(R(D5 + '/m/' + cls), k.d.orderByChild('at'), k.d.limitToLast(40));
-      un = k.d.onValue(q, (s) => { const out = []; s.forEach((ch) => { out.push({ key: ch.key, ...ch.val() }); }); cb(out); }, (e) => console.warn(e));
+      const path = D5 + '/m/' + cls, TTL = 3 * 3600e3;   // 12/20 대화는 3시간이 지나면 안 보이고 지워짐(지우기는 선생님 접속 때)
+      const q = k.d.query(R(path), k.d.orderByChild('at'), k.d.limitToLast(40));
+      un = k.d.onValue(q, (s) => { const out = [], lim = Date.now() - TTL; s.forEach((ch) => { const v = ch.val() || {}; if ((v.at || 0) >= lim) out.push({ key: ch.key, ...v }); }); cb(out); }, (e) => console.warn(e));
+      k.d.get(k.d.query(R(path), k.d.orderByChild('at'), k.d.endAt(Date.now() - TTL))).then((s) => { const old = {}; s.forEach((ch) => { old[ch.key] = null; }); if (Object.keys(old).length) return k.d.update(R(path), old); }).catch(() => { });
     });
     return () => { stop = true; if (un) un(); };
   }
