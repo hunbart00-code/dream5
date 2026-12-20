@@ -9,7 +9,7 @@ import { QUESTIONS, QUIZ_SETTINGS } from './questions.js?v=27';
 import { HATS, CAPES } from './costume.js?v=27';
 import { Avatar } from './avatar.js?v=27';
 import { Sound, Music } from './sound.js?v=27';
-import { Net, ONLINE } from './net.js?v=27';
+import { Net, ONLINE, BAN, D5 } from './net.js?v=29';
 const MATE=(()=>{try{if(window.parent!==window&&parent.location.origin===location.origin&&parent.MATE_BRIDGE&&parent.MATE_BRIDGE.who())return parent.MATE_BRIDGE;}catch(e){}return null;})();
 const MUSIC_KEYS = ['title', 'v1', 'v2', 'v3', 'v4', 'v5', 'boss', 'ending'];
 
@@ -2208,7 +2208,7 @@ function chatStart() {
   $('btnChat').classList.remove('hidden');
   const cls = ME.id.split('_')[0];
   chat.stop = Net.chatWatch(cls, (list) => { chat.msgs = list; drawChat(); });
-  chat.offStop = Net.watch('d5/off/' + cls, (v) => { chat.off = v === true; drawChat(); });
+  chat.offStop = Net.watch(D5 + '/off/' + cls, (v) => { chat.off = v === true; drawChat(); });
 }
 function bragList() {
   const out = chat.brags.slice(0, 2);
@@ -2579,7 +2579,7 @@ async function setLoginMode(t) {
   $('pinL').textContent = '비밀번호';
   $('inPin').maxLength = t ? 6 : 4;
   $('inPin').value = ''; $('inT1').value = '';
-  if (!t) { $('inCls').focus(); return; }
+  if (!t) { (BAN.home ? $('inCls') : $('inNo')).focus(); return; }
   lBusy(true);
   const st = await Net.teacherState();
   lBusy(false);
@@ -2659,8 +2659,8 @@ function openTeacher() {
   $('inPin').value = ''; $('inT1').value = '';
   showScreen('teacher');
   game.state = 'teacher';
-  const s1 = Net.watch('d5/u', (v) => { tData.u = v; drawTeacher(); });
-  const s2 = Net.watch('d5/p', (v) => { tData.p = v; drawTeacher(); });
+  const s1 = Net.watch(D5 + '/u', (v) => { tData.u = v; drawTeacher(); });
+  const s2 = Net.watch(D5 + '/p', (v) => { tData.p = v; drawTeacher(); });
   tStop = () => { s1(); s2(); };
 }
 function drawTeacher() {
@@ -2715,7 +2715,7 @@ $('btnTChat').addEventListener('click', () => {
   tChat.stops.forEach((f) => f()); tChat.stops = []; tChat.msgs = {};
   tClasses().forEach((cls) => {
     tChat.stops.push(Net.chatWatch(cls, (L) => { tChat.msgs[cls] = L; drawTChat(); }));
-    tChat.stops.push(Net.watch('d5/off/' + cls, (v) => { tChat.off[cls] = v === true; drawTChat(); }));
+    tChat.stops.push(Net.watch(D5 + '/off/' + cls, (v) => { tChat.off[cls] = v === true; drawTChat(); }));
   });
   $('tChatBox').classList.remove('hidden');
   drawTChat();
@@ -2780,16 +2780,17 @@ if (ONLINE) {
   $('titleBtns').classList.add('hidden');
   $('loginCard').classList.remove('hidden');
   $('btnTeacher').classList.remove('hidden');
+  if (!BAN.home) { $('inCls').value = BAN.c; $('inCls').disabled = true; }
   if (location.hash === '#teacher') setLoginMode(true);
   else if (MATE) mateAuto();
 } else { if (loadSave()) $('btnContinue').classList.remove('hidden'); showRestore(); }
 requestAnimationFrame(loop);
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침 (하던 곳 저장 → 다시 들어가서 이어 하기) ---------- */
-const APP_V = 28;
+const APP_V = 29;
 let updWant = 0, rlWant = false, rlBase = null;
 // 선생님 화면 「모두 새로고침」: d5/rl 값이 바뀌면 새로고침 (처음 받은 값은 기준으로만 씀)
-if (ONLINE) Net.watch('d5/rl', (v) => { const n = typeof v === 'number' ? v : 0; if (rlBase === null) { rlBase = n; return; } if (n > rlBase) { rlBase = n; rlWant = true; } });
+if (ONLINE) Net.watch(D5 + '/rl', (v) => { const n = typeof v === 'number' ? v : 0; if (rlBase === null) { rlBase = n; return; } if (n > rlBase) { rlBase = n; rlWant = true; } });
 async function checkUpdate() {
   if (DEBUG && !/updtest/.test(location.search)) return;
   try {
