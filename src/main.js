@@ -2820,7 +2820,7 @@ if (ONLINE) {
 requestAnimationFrame(loop);
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침 (하던 곳 저장 → 다시 들어가서 이어 하기) ---------- */
-const APP_V = 37;
+const APP_V = 38;
 let updWant = 0, rlWant = false, rlBase = null;
 // 선생님 화면 「모두 새로고침」: d5/rl 값이 바뀌면 새로고침 (처음 받은 값은 기준으로만 씀)
 if (ONLINE) Net.watch(D5 + '/rl', (v) => { const n = typeof v === 'number' ? v : 0; if (rlBase === null) { rlBase = n; return; } if (n > rlBase) { rlBase = n; rlWant = true; } });
@@ -2865,7 +2865,14 @@ async function autoResume() {
 }
 autoResume();
 /* 메이트 통행증(12/15): 메이트 오락실에서 열면 메이트 로그인으로 바로 들어감. 이미 계정이 있으면 처음 한 번만 원래 비밀번호 */
-async function mateTeach() { await setLoginMode(true); const k = MATE_T.tKey('dream5'); if (k && !tFirst && tMode) { $('inPin').value = k; $('btnLogin').click(); } }
+async function mateTeach() {   // 12/20: 기억한 번호가 틀리면 지우고, 아직 없거나 초기 비밀번호 000000이면 바로 새 비밀번호 정하기
+  await setLoginMode(true); if (!tMode) return;
+  const k = MATE_T.tKey('dream5'), go = v => { $('inPin').value = v; $('btnLogin').click(); };
+  if (tFirst) return go(TPW.INIT);
+  if (k) { const r = await Net.teacherLogin(k); if (!r.err) return go(k); if (r.err !== 'net') MATE_T.setTKey('dream5', ''); }
+  const r0 = await Net.teacherLogin(TPW.INIT); if (!r0.err) return go(TPW.INIT);
+  $('inPin').focus();
+}
 var mateLink = null;
 async function mateAuto() {
   const w = MATE.who(); if (!w) return;
