@@ -9,7 +9,7 @@ import { QUESTIONS, QUIZ_SETTINGS } from './questions.js?v=27';
 import { HATS, CAPES } from './costume.js?v=27';
 import { Avatar } from './avatar.js?v=27';
 import { Sound, Music } from './sound.js?v=27';
-import { Net, ONLINE, BAN, D5 } from './net.js?v=31';
+import { Net, ONLINE, BAN, D5 } from './net.js?v=32';
 const MATE=(()=>{try{if(window.parent!==window&&parent.location.origin===location.origin&&parent.MATE_BRIDGE&&parent.MATE_BRIDGE.who())return parent.MATE_BRIDGE;}catch(e){}return null;})();
 const MUSIC_KEYS = ['title', 'v1', 'v2', 'v3', 'v4', 'v5', 'boss', 'ending'];
 
@@ -90,7 +90,7 @@ function centerOf(el) {
 /* =============================================================
    게임 상태 · 저장
    ============================================================= */
-const SAVE_KEY = 'dream5-escape-room-v1';
+const SAVE_KEY = 'dream5-escape-room-v1' + (BAN.home ? '' : ':' + BAN.key);   // 다른 학교는 이 기기 저장도 따로
 // 이야기 부: 방 번호 범위 · 오프닝 · 마지막 장면 · 엔딩 글 · 서버 최고 기록 칸
 const NV = 20; // 마을 칸 (4부까지)
 const PARTS = [
@@ -101,7 +101,7 @@ const BKEYS = ['b', 'b2', 'b3', 'b4'];
 const partOf = (ri) => PARTS.find((p) => ri >= p.from && ri <= p.to) || PARTS[PARTS.length - 1];
 const zeros = () => Array(NV).fill(0);
 const fit = (a) => { const z = zeros(); (Array.isArray(a) ? a : []).slice(0, NV).forEach((v, i) => { z[i] = v | 0; }); return z; };
-const SEAL_KEY = 'dream5-escape-seals';
+const SEAL_KEY = 'dream5-escape-seals' + (BAN.home ? '' : ':' + BAN.key);
 const game = {
   state: 'title', room: 0,
   keys: Array(20).fill(0), stars: Array(20).fill(0), wrong: 0, time: 0,
@@ -2786,7 +2786,7 @@ if (ONLINE) {
 requestAnimationFrame(loop);
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침 (하던 곳 저장 → 다시 들어가서 이어 하기) ---------- */
-const APP_V = 31;
+const APP_V = 32;
 let updWant = 0, rlWant = false, rlBase = null;
 // 선생님 화면 「모두 새로고침」: d5/rl 값이 바뀌면 새로고침 (처음 받은 값은 기준으로만 씀)
 if (ONLINE) Net.watch(D5 + '/rl', (v) => { const n = typeof v === 'number' ? v : 0; if (rlBase === null) { rlBase = n; return; } if (n > rlBase) { rlBase = n; rlWant = true; } });
