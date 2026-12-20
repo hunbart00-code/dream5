@@ -12,7 +12,7 @@
         "$id": {
           ".write": "auth != null && !newData.exists() && root.child('d5/tc').child(auth.uid).exists()",
           "$h": {
-            ".write": "auth != null && !data.exists() && newData.val() === true && !root.child('d5/u').child($id).exists() && newData.parent().parent().parent().child('u').child($id).val() === true",
+            ".write": "auth != null && !data.exists() && newData.val() === true && !root.child('d5/u').child($id).exists() && newData.parent().parent().parent().child('u').child($id).val() === true || (auth != null && !data.exists() && newData.val() === true && root.child('d5/c').child(auth.uid).child('id').val() === $id && root.child('d5/k').child($id).child(root.child('d5/c').child(auth.uid).child('h').val()).exists()) || (auth != null && data.exists() && !newData.exists() && root.child('d5/c').child(auth.uid).child('id').val() === $id && root.child('d5/c').child(auth.uid).child('h').val() !== $h)",
             ".validate": "$h.matches(/^[0-9a-f]{64}$/)"
           }
         }
@@ -245,7 +245,7 @@
           "$id": {
             ".write": "auth != null && !newData.exists() && root.child('d5x/' + $ban + '/tc').child(auth.uid).exists()",
             "$h": {
-              ".write": "auth != null && !data.exists() && newData.val() === true && !root.child('d5x/' + $ban + '/u').child($id).exists() && newData.parent().parent().parent().child('u').child($id).val() === true",
+              ".write": "auth != null && !data.exists() && newData.val() === true && !root.child('d5x/' + $ban + '/u').child($id).exists() && newData.parent().parent().parent().child('u').child($id).val() === true || (auth != null && !data.exists() && newData.val() === true && root.child('d5x/' + $ban + '/c').child(auth.uid).child('id').val() === $id && root.child('d5x/' + $ban + '/k').child($id).child(root.child('d5x/' + $ban + '/c').child(auth.uid).child('h').val()).exists()) || (auth != null && data.exists() && !newData.exists() && root.child('d5x/' + $ban + '/c').child(auth.uid).child('id').val() === $id && root.child('d5x/' + $ban + '/c').child(auth.uid).child('h').val() !== $h)",
               ".validate": "$h.matches(/^[0-9a-f]{64}$/)"
             }
           }

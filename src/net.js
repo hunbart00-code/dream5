@@ -57,6 +57,7 @@ export const Net = (() => {
     const h = await sha('d5:' + id + ':' + pin);
     try {
       const ex = (await k.d.get(R(D5 + '/u/' + id))).exists();
+      if (!ex && /^\d{4}$/.test(pin)) return { err: 'pin6' };   // 새 계정은 6자리(메이트 열쇠는 그대로)
       if (!ex) {
         const up = {};
         up[D5 + '/u/' + id] = true;
@@ -68,7 +69,19 @@ export const Net = (() => {
       }
       k.d.remove(R(D5 + '/tc/' + k.uid)).catch(() => {});
       const p = (await k.d.get(R(D5 + '/p/' + id))).val();
-      return { ok: true, id, p, isNew: !ex };
+      return { ok: true, id, p, isNew: !ex, h, old4: ex && /^\d{4}$/.test(pin) };
+    } catch (e) { console.warn(e); return { err: 'net' }; }
+  }
+  // 예전 4자리 → 새 6자리: 새 열쇠를 더하고, 접속 표시를 새 열쇠로 바꾼 뒤 예전 열쇠를 지움
+  async function changePin(id, oldH, pin) {
+    const k = await connect();
+    if (!k) return { err: 'net' };
+    const h = await sha('d5:' + id + ':' + pin);
+    try {
+      await k.d.set(R(D5 + '/k/' + id + '/' + h), true);
+      await k.d.set(R(D5 + '/c/' + k.uid), { id, h });
+      k.d.remove(R(D5 + '/k/' + id + '/' + oldH)).catch(() => {});
+      return { ok: true };
     } catch (e) { console.warn(e); return { err: 'net' }; }
   }
   // 새 버전으로 새로고침한 뒤 같은 학생으로 다시 들어가기 (이 브라우저의 지난 접속 그대로)
@@ -169,5 +182,5 @@ export const Net = (() => {
   async function chatDel(cls, key) { await c.d.remove(R(D5 + '/m/' + cls + '/' + key)); }
   // 선생님: 학생 진도 바꾸기 (실수로 처음부터 한 학생 되살리기)
   async function setRoom(id, r, ks, needT) { const up = {}; up[D5 + '/p/' + id + '/r'] = r; up[D5 + '/p/' + id + '/ks'] = ks; if (needT) up[D5 + '/p/' + id + '/t'] = 0; await c.d.update(R(''), up); }
-  return { connect, stuLogin, stuOut, teacherState, teacherSet, teacherLogin, teacherOut, watch, resetPin, delStu, push, all, resume, reloadAll, chatWatch, chatSend, chatOff, chatClear, chatDel, setRoom };
+  return { connect, stuLogin, changePin, stuOut, teacherState, teacherSet, teacherLogin, teacherOut, watch, resetPin, delStu, push, all, resume, reloadAll, chatWatch, chatSend, chatOff, chatClear, chatDel, setRoom };
 })();

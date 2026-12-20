@@ -9,7 +9,7 @@ import { QUESTIONS, QUIZ_SETTINGS } from './questions.js?v=27';
 import { HATS, CAPES } from './costume.js?v=27';
 import { Avatar } from './avatar.js?v=27';
 import { Sound, Music } from './sound.js?v=27';
-import { Net, ONLINE, BAN, D5 } from './net.js?v=32';
+import { Net, ONLINE, BAN, D5 } from './net.js?v=33';
 const MATE=(()=>{try{if(window.parent!==window&&parent.location.origin===location.origin&&parent.MATE_BRIDGE&&parent.MATE_BRIDGE.who())return parent.MATE_BRIDGE;}catch(e){}return null;})();
 const MUSIC_KEYS = ['title', 'v1', 'v2', 'v3', 'v4', 'v5', 'boss', 'ending'];
 
@@ -2577,7 +2577,7 @@ async function setLoginMode(t) {
   $('rowStu').classList.toggle('hidden', t);
   $('rowT1').classList.add('hidden');
   $('pinL').textContent = '비밀번호';
-  $('inPin').maxLength = t ? 6 : 4;
+  $('inPin').maxLength = 6; ME.newPin = null;
   $('inPin').value = ''; $('inT1').value = '';
   if (!t) { $('inCls').focus(); return; }
   lBusy(true);
@@ -2609,18 +2609,27 @@ $('btnLogin').addEventListener('click', async () => {
     if (r.err) { fails++; if (fails >= 5) { lockUntil = Date.now() + 30000; fails = 0; } return lBad(r.err === 'net' ? '인터넷 연결을 확인해 주세요' : '비밀번호가 달라요'); }
     return openTeacher();
   }
+  if (ME.newPin) {   // 예전 4자리로 들어온 뒤 새 6자리 정하기
+    if (!/^\d{6}$/.test(pin)) { $('inPin').focus(); return lBad('비밀번호 6자리'); }
+    lBusy(true); const c = await Net.changePin(ME.newPin.r.id, ME.newPin.r.h, pin); lBusy(false);
+    if (c.err) return lBad('인터넷 연결을 확인해 주세요');
+    const r0 = ME.newPin.r; ME.newPin = null; $('pinL').textContent = '비밀번호'; fails = 0;
+    if (mateLink && r0.id === mateLink.cls + '_' + mateLink.no) { MATE.setKey('dream5', pin); mateLink = null; }
+    return loggedIn(r0);
+  }
   const cls = +$('inCls').value, no = +$('inNo').value;
   if (!(cls >= 1 && cls <= 19)) { $('inCls').focus(); return lBad('반을 넣어 주세요'); }
   if (!(no >= 1 && no <= 40)) { $('inNo').focus(); return lBad('번호를 넣어 주세요'); }
-  if (pin.length !== 4) { $('inPin').focus(); return lBad('비밀번호 4자리'); }
+  if (!/^(\d{4}|\d{6})$/.test(pin)) { $('inPin').focus(); return lBad('비밀번호 6자리'); }
   lBusy(true);
   const r = await Net.stuLogin(cls, no, pin);
   lBusy(false);
   if (r.err) {
     if (r.err === 'pin') { fails++; if (fails >= 5) { lockUntil = Date.now() + 30000; fails = 0; } }
-    return lBad(r.err === 'net' ? '인터넷 연결을 확인해 주세요' : '비밀번호가 달라요');
+    return lBad(r.err === 'net' ? '인터넷 연결을 확인해 주세요' : r.err === 'pin6' ? '비밀번호 6자리' : '비밀번호가 달라요');
   }
   fails = 0;
+  if (r.old4) { ME.newPin = { r }; $('inPin').value = ''; $('pinL').textContent = '새 비밀번호'; lMsg(''); $('inPin').focus(); return; }
   if (mateLink && r.id === mateLink.cls + '_' + mateLink.no) { MATE.setKey('dream5', pin); mateLink = null; }
   loggedIn(r);
 });
@@ -2786,7 +2795,7 @@ if (ONLINE) {
 requestAnimationFrame(loop);
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침 (하던 곳 저장 → 다시 들어가서 이어 하기) ---------- */
-const APP_V = 32;
+const APP_V = 33;
 let updWant = 0, rlWant = false, rlBase = null;
 // 선생님 화면 「모두 새로고침」: d5/rl 값이 바뀌면 새로고침 (처음 받은 값은 기준으로만 씀)
 if (ONLINE) Net.watch(D5 + '/rl', (v) => { const n = typeof v === 'number' ? v : 0; if (rlBase === null) { rlBase = n; return; } if (n > rlBase) { rlBase = n; rlWant = true; } });
