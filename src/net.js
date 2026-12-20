@@ -122,6 +122,20 @@ export const Net = (() => {
     const h = await sha('d5:teacher:' + pin);
     try { await k.d.set(R(D5 + '/tc/' + k.uid), { h }); return { ok: true }; } catch (e) { return { err: 'pin' }; }
   }
+  // 12/20 비밀번호 바꾸기: 들어와 있는 선생님만 (예전 확인값 지우고 새 확인값)
+  async function teacherChange(oldPin, pin) {
+    const k = await connect();
+    if (!k) return { err: 'net' };
+    const h0 = await sha('d5:teacher:' + oldPin), h = await sha('d5:teacher:' + pin);
+    try {
+      const up = {};
+      up[D5 + '/tk/' + h] = true;
+      if (h0 !== h) up[D5 + '/tk/' + h0] = null;
+      up[D5 + '/tc/' + k.uid] = { h };
+      await k.d.update(R(''), up);
+      return { ok: true };
+    } catch (e) { return { err: 'net' }; }
+  }
   async function teacherOut() { if (c) try { await c.d.remove(R(D5 + '/tc/' + c.uid)); } catch (e) { /* 무시 */ } }
 
   function watch(path, cb) {
@@ -182,5 +196,5 @@ export const Net = (() => {
   async function chatDel(cls, key) { await c.d.remove(R(D5 + '/m/' + cls + '/' + key)); }
   // 선생님: 학생 진도 바꾸기 (실수로 처음부터 한 학생 되살리기)
   async function setRoom(id, r, ks, needT) { const up = {}; up[D5 + '/p/' + id + '/r'] = r; up[D5 + '/p/' + id + '/ks'] = ks; if (needT) up[D5 + '/p/' + id + '/t'] = 0; await c.d.update(R(''), up); }
-  return { connect, stuLogin, changePin, stuOut, teacherState, teacherSet, teacherLogin, teacherOut, watch, resetPin, delStu, push, all, resume, reloadAll, chatWatch, chatSend, chatOff, chatClear, chatDel, setRoom };
+  return { connect, stuLogin, changePin, stuOut, teacherState, teacherSet, teacherLogin, teacherChange, teacherOut, watch, resetPin, delStu, push, all, resume, reloadAll, chatWatch, chatSend, chatOff, chatClear, chatDel, setRoom };
 })();

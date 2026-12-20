@@ -177,7 +177,7 @@
       },
       "tk": {
         "$h": {
-          ".write": "auth != null && !root.child('d5/ts').exists() && newData.val() === true && newData.parent().parent().child('ts').val() === true",
+          ".write": "auth != null && ((!root.child('d5/ts').exists() && newData.val() === true && newData.parent().parent().child('ts').val() === true) || (data.parent().parent().child('tc').child(auth.uid).child('h').isString() && data.parent().child(data.parent().parent().child('tc').child(auth.uid).child('h').val()).val() === true && (newData.val() === true || !newData.exists())))",
           ".validate": "$h.matches(/^[0-9a-f]{64}$/)"
         }
       },
@@ -410,7 +410,7 @@
         },
         "tk": {
           "$h": {
-            ".write": "auth != null && !root.child('d5x/' + $ban + '/ts').exists() && newData.val() === true && newData.parent().parent().child('ts').val() === true",
+            ".write": "auth != null && ((!root.child('d5x/' + $ban + '/ts').exists() && newData.val() === true && newData.parent().parent().child('ts').val() === true) || (data.parent().parent().child('tc').child(auth.uid).child('h').isString() && data.parent().child(data.parent().parent().child('tc').child(auth.uid).child('h').val()).val() === true && (newData.val() === true || !newData.exists())))",
             ".validate": "$h.matches(/^[0-9a-f]{64}$/)"
           }
         },
