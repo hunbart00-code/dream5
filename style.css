@@ -467,6 +467,7 @@ button.slot.sel { border-color: #a77bff; background: #f4eeff; box-shadow: 0 3px 
 #btnTReload { width: 190px; height: 50px; font-size: 21px; margin-left: auto; margin-right: 12px; }
 #btnTChat { width: 130px; height: 50px; font-size: 21px; margin-right: 12px; }
 #btnTScenes { width: 150px; height: 50px; font-size: 21px; margin-right: 12px; }
+#btnTTest { width: 110px; height: 50px; font-size: 21px; margin-right: 12px; flex: none; }
 #tCols { left: 24px; top: 84px; }
 #tList { left: 24px; top: 128px; width: 1152px; height: 528px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
 .trow { width: 1152px; height: 46px; display: grid; grid-template-columns: 90px 110px 80px 80px 80px 120px 200px 80px 1fr; align-items: center; font-size: 20px; flex: 0 0 auto; border-radius: 12px; padding: 0 8px; }
@@ -935,6 +936,9 @@ svg.flag { display: inline-block; vertical-align: middle; border-radius: 3px; ov
 /* ---------- 선생님: 채팅 · 진도 바꾸기 ---------- */
 .trow .tnow { margin: 0 auto; height: 34px; padding: 0 10px; font-size: 18px; border-radius: 10px; }
 #tChatBox { left: 600px; top: 96px; width: 620px; height: 580px; z-index: 5; background: rgba(255, 255, 255, 0.99); }
+#tTestPick { left: 340px; top: 110px; width: 600px; z-index: 6; padding: 22px; background: rgba(255, 255, 255, 0.99); box-shadow: 0 14px 40px rgba(60, 30, 110, 0.35); }
+#tTestList { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+#tTestList .btn { height: 58px; font-size: 21px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #tChatBox > * { position: absolute; }
 #tChatHead { left: 16px; top: 12px; width: 588px; height: 50px; display: flex; align-items: center; gap: 10px; font-size: 24px; color: var(--purple); white-space: nowrap; }
 #tChatHead span { margin-right: auto; }

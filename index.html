@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=27">
+  <link rel="stylesheet" href="style.css?v=36">
   <script type="importmap">
     { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
   </script>
@@ -65,11 +65,13 @@
           <button id="btnTReload" class="btn">🔄 모두 새로고침</button>
           <button id="btnTChat" class="btn">💬 채팅</button>
           <button id="btnTScenes" class="btn">컷신 보기</button>
+          <button id="btnTTest" class="btn">테스트</button>
           <button id="btnTOut" class="btn">나가기</button>
         </div>
         <div id="tCols" class="trow th"><span>번호</span><span>지금</span><span>열쇠</span><span>별</span><span>틀림</span><span>시간</span><span>최고 기록</span><span>완주</span><span></span></div>
         <div id="tList"></div>
       </div>
+      <div id="tTestPick" class="card hidden"><div id="tTestList"></div></div>
       <div id="tChatBox" class="card hidden">
         <div id="tChatHead"><span>💬 반 채팅</span><button id="btnTChatOff" class="btn">켜짐</button><button id="btnTChatClr" class="btn warn">모두 지우기</button><button id="btnTChatX" class="btn x">✕</button></div>
         <div id="tChatList"></div>
@@ -158,6 +160,6 @@
   <div id="fade"></div>
   <div id="rotate">📱↻</div>
 
-  <script type="module" src="src/main.js?v=35"></script>
+  <script type="module" src="src/main.js?v=36"></script>
 </body>
 </html>

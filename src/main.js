@@ -9,7 +9,7 @@ import { QUESTIONS, QUIZ_SETTINGS } from './questions.js?v=27';
 import { HATS, CAPES } from './costume.js?v=27';
 import { Avatar } from './avatar.js?v=27';
 import { Sound, Music } from './sound.js?v=27';
-import { Net, ONLINE, BAN, D5 } from './net.js?v=35';
+import { Net, ONLINE, BAN, D5 } from './net.js?v=36';
 const MATE=(()=>{try{if(window.parent!==window&&parent.location.origin===location.origin&&parent.MATE_BRIDGE&&parent.MATE_BRIDGE.who())return parent.MATE_BRIDGE;}catch(e){}return null;})();
 var MATE_T=(()=>{try{const B=window.parent!==window&&parent.location.origin===location.origin&&parent.MATE_BRIDGE;if(B&&B.teacher&&B.teacher())return B;}catch(e){}return null;})();   // 12/20 메이트 선생님: 선생님 로그인으로 바로, 처음 한 번 넣은 비밀번호는 이 컴퓨터의 메이트가 기억
 const MUSIC_KEYS = ['title', 'v1', 'v2', 'v3', 'v4', 'v5', 'boss', 'ending'];
@@ -134,6 +134,7 @@ function unpackRS(o) {
   return rs;
 }
 function saveLocal() {
+  if (ME.test) return;   // 선생님 테스트는 이 기기에 안 남김
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       room: game.room, keys: game.keys, stars: game.stars, wrong: game.wrong, time: Math.floor(game.time),
@@ -2105,7 +2106,7 @@ function escapeRoom() {
   // 마을 기록(서버 랭킹용): 걸린 시간·틀린 수·찾은 보물 — 마을마다 가장 좋은 값만 남김
   const jk = treasuresIn(room().id);
   if (dt >= 30) { const key = 'v' + vi, o = ME.v[key]; ME.v[key] = o ? { t: Math.min(o.t, Math.round(dt)), w: Math.min(o.w, dw), j: Math.max(o.j, jk) } : { t: Math.round(dt), w: dw, j: jk }; }
-  try { localStorage.setItem(SEAL_KEY, JSON.stringify(game.seals)); } catch (e) { /* 무시 */ }
+  if (!ME.test) try { localStorage.setItem(SEAL_KEY, JSON.stringify(game.seals)); } catch (e) { /* 무시 */ }
   const seal = (i, icon, label, val) => `<div class="tile seal${got[i] ? ' got' : ''}" data-i="${i}"><span class="sic">${icon}</span><span class="slb">${label}</span><b class="sval">${val}</b>${got[i] && !(before >> i & 1) ? '<i class="snew">처음!</i>' : ''}</div>`;
   openPop('clear', '탈출 성공!', `
     <div class="clear-main">🚪✨</div>
@@ -2638,7 +2639,7 @@ $('btnLogin').addEventListener('click', async () => {
 });
 function loggedIn(r) {
   const [cls, no] = r.id.split('_');
-  ME.id = r.id; ME.p = r.p || null; ME.n = (r.p && r.p.n) | 0; ME.best = {}; BKEYS.forEach((k) => { if (r.p && r.p[k]) ME.best[k] = r.p[k]; }); ME.v = Object.assign({}, (r.p && r.p.v) || {}); ME.bk = (r.p && r.p.bk) || null;
+  ME.test = false; ME.id = r.id; ME.p = r.p || null; ME.n = (r.p && r.p.n) | 0; ME.best = {}; BKEYS.forEach((k) => { if (r.p && r.p[k]) ME.best[k] = r.p[k]; }); ME.v = Object.assign({}, (r.p && r.p.v) || {}); ME.bk = (r.p && r.p.bk) || null;
   Sound.unlock();
   $('whoTxt').textContent = `${cls}반 ${no}번`;
   $('loginCard').classList.add('hidden');
@@ -2777,6 +2778,23 @@ $('btnTScenes').addEventListener('click', () => {
   fadeTo(() => teacherScenes(0));
 });
 $('btnSceneOut').addEventListener('click', () => { if (game.state !== 'intro') return; tScenes = false; endIntro(); });
+// 12/20 선생님 테스트: 마을을 골라 바로 들어감 (앞 마을 열쇠는 다 있는 것으로). 이 기기·서버·순위에 안 남음
+$('btnTTest').addEventListener('click', () => {
+  Sound.init(); Sound.click();
+  $('tTestList').innerHTML = ROOMS.map((r, i) => `<button class="btn" data-i="${i}">${r.village}마을 · ${r.name}</button>`).join('');
+  $('tTestPick').classList.toggle('hidden');
+});
+$('tTestList').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-i]'); if (!b) return;
+  const i = +b.dataset.i;
+  Sound.click(); Music.preload(['v1']);
+  $('tTestPick').classList.add('hidden');
+  if (tStop) { tStop(); tStop = null; }
+  ME.test = true; ME.id = null; ME.p = null;
+  newGame({ room: i, keys: zeros().map((_, k) => (k < i ? 1 : 0)), stars: zeros() });
+  game.state = 'transition';
+  fadeTo(() => startRoom(i));
+});
 $('btnTOut').addEventListener('click', () => {
   Sound.click();
   if (tStop) tStop();
@@ -2799,7 +2817,7 @@ if (ONLINE) {
 requestAnimationFrame(loop);
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침 (하던 곳 저장 → 다시 들어가서 이어 하기) ---------- */
-const APP_V = 35;
+const APP_V = 36;
 let updWant = 0, rlWant = false, rlBase = null;
 // 선생님 화면 「모두 새로고침」: d5/rl 값이 바뀌면 새로고침 (처음 받은 값은 기준으로만 씀)
 if (ONLINE) Net.watch(D5 + '/rl', (v) => { const n = typeof v === 'number' ? v : 0; if (rlBase === null) { rlBase = n; return; } if (n > rlBase) { rlBase = n; rlWant = true; } });
