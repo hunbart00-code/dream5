@@ -9,8 +9,9 @@ import { QUESTIONS, QUIZ_SETTINGS } from './questions.js?v=27';
 import { HATS, CAPES } from './costume.js?v=27';
 import { Avatar } from './avatar.js?v=27';
 import { Sound, Music } from './sound.js?v=27';
-import { Net, ONLINE, BAN, D5 } from './net.js?v=33';
+import { Net, ONLINE, BAN, D5 } from './net.js?v=34';
 const MATE=(()=>{try{if(window.parent!==window&&parent.location.origin===location.origin&&parent.MATE_BRIDGE&&parent.MATE_BRIDGE.who())return parent.MATE_BRIDGE;}catch(e){}return null;})();
+var MATE_T=(()=>{try{const B=window.parent!==window&&parent.location.origin===location.origin&&parent.MATE_BRIDGE;if(B&&B.teacher&&B.teacher())return B;}catch(e){}return null;})();   // 12/20 메이트 선생님: 선생님 로그인으로 바로, 처음 한 번 넣은 비밀번호는 이 컴퓨터의 메이트가 기억
 const MUSIC_KEYS = ['title', 'v1', 'v2', 'v3', 'v4', 'v5', 'boss', 'ending'];
 
 const $ = (id) => document.getElementById(id);
@@ -2602,11 +2603,13 @@ $('btnLogin').addEventListener('click', async () => {
       if (pin !== p1) return lBad('두 비밀번호가 달라요');
       lBusy(true); const r = await Net.teacherSet(pin); lBusy(false);
       if (r.err) return lBad(r.err === 'net' ? '인터넷 연결을 확인해 주세요' : '이미 만들어져 있어요');
+      if (MATE_T) MATE_T.setTKey('dream5', pin);
       return openTeacher();
     }
     if (pin.length !== 6) return lBad('비밀번호 6자리');
     lBusy(true); const r = await Net.teacherLogin(pin); lBusy(false);
     if (r.err) { fails++; if (fails >= 5) { lockUntil = Date.now() + 30000; fails = 0; } return lBad(r.err === 'net' ? '인터넷 연결을 확인해 주세요' : '비밀번호가 달라요'); }
+    if (MATE_T) MATE_T.setTKey('dream5', pin);
     return openTeacher();
   }
   if (ME.newPin) {   // 예전 4자리로 들어온 뒤 새 6자리 정하기
@@ -2791,11 +2794,12 @@ if (ONLINE) {
   $('btnTeacher').classList.remove('hidden');
   if (location.hash === '#teacher') setLoginMode(true);
   else if (MATE) mateAuto();
+  else if (MATE_T) mateTeach();
 } else { if (loadSave()) $('btnContinue').classList.remove('hidden'); showRestore(); }
 requestAnimationFrame(loop);
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침 (하던 곳 저장 → 다시 들어가서 이어 하기) ---------- */
-const APP_V = 33;
+const APP_V = 34;
 let updWant = 0, rlWant = false, rlBase = null;
 // 선생님 화면 「모두 새로고침」: d5/rl 값이 바뀌면 새로고침 (처음 받은 값은 기준으로만 씀)
 if (ONLINE) Net.watch(D5 + '/rl', (v) => { const n = typeof v === 'number' ? v : 0; if (rlBase === null) { rlBase = n; return; } if (n > rlBase) { rlBase = n; rlWant = true; } });
@@ -2840,6 +2844,7 @@ async function autoResume() {
 }
 autoResume();
 /* 메이트 통행증(12/15): 메이트 오락실에서 열면 메이트 로그인으로 바로 들어감. 이미 계정이 있으면 처음 한 번만 원래 비밀번호 */
+async function mateTeach() { await setLoginMode(true); const k = MATE_T.tKey('dream5'); if (k && !tFirst && tMode) { $('inPin').value = k; $('btnLogin').click(); } }
 var mateLink = null;
 async function mateAuto() {
   const w = MATE.who(); if (!w) return;
