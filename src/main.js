@@ -5,7 +5,7 @@
 // =============================================================
 import { ROOMS, JOKE_TOTAL } from './rooms.js?v=27';
 import { TREASURES, TREASURE_PER, TREASURE_ON } from './treasures.js?v=27';
-import { QUESTIONS, QUIZ_SETTINGS } from './questions.js?v=27';
+import { QUESTIONS, QUIZ_SETTINGS } from './questions.js?v=40';
 import { HATS, CAPES } from './costume.js?v=27';
 import { Avatar } from './avatar.js?v=27';
 import { Sound, Music } from './sound.js?v=27';
@@ -2821,7 +2821,7 @@ if (ONLINE) {
 requestAnimationFrame(loop);
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침 (하던 곳 저장 → 다시 들어가서 이어 하기) ---------- */
-const APP_V = 39;
+const APP_V = 40;
 let updWant = 0, rlWant = false, rlBase = null;
 // 선생님 화면 「모두 새로고침」: d5/rl 값이 바뀌면 새로고침 (처음 받은 값은 기준으로만 씀)
 if (ONLINE) Net.watch(D5 + '/rl', (v) => { const n = typeof v === 'number' ? v : 0; if (rlBase === null) { rlBase = n; return; } if (n > rlBase) { rlBase = n; rlWant = true; } });
